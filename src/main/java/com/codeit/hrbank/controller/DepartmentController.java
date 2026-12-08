@@ -1,7 +1,7 @@
 package com.codeit.hrbank.controller;
 
 import com.codeit.hrbank.dto.request.DepartmentCreateRequest;
-import com.codeit.hrbank.dto.response.DepartmentCreateResponse;
+import com.codeit.hrbank.dto.response.DepartmentDto;
 import com.codeit.hrbank.service.DepartmentService;
 
 import org.springframework.http.ResponseEntity;
@@ -21,10 +21,9 @@ public class DepartmentController {
     private final DepartmentService departmentService;
 
     @PostMapping
-    public ResponseEntity<DepartmentCreateResponse> createDepartment(
-            @RequestBody @Valid DepartmentCreateRequest req
-            ) {
-        DepartmentCreateResponse response = departmentService.create(req);
+    public ResponseEntity<DepartmentDto> createDepartment(
+            @RequestBody @Valid DepartmentCreateRequest req) {
+        DepartmentDto response = departmentService.create(req);
         return ResponseEntity.ok().body(response);
     }
 
