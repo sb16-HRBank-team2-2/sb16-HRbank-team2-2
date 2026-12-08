@@ -1,10 +1,27 @@
 spring:
   application:
     name: hr-bank
+
   servlet:
     multipart:
       max-file-size: 5MB
       max-request-size: 10MB
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+    open-in-view: false
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/hrbank
+    username: hrbank_user #${DB_USERNAME}
+    password: hrbank1234 #${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+
 server:
   tomcat:
     max-swallow-size: 20MB
