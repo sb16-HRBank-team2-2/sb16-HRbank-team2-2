@@ -68,3 +68,9 @@ CREATE TABLE backup (
         FOREIGN KEY (file_id) REFERENCES file_metadata (id) ON DELETE RESTRICT
 );
 
+CREATE SEQUENCE employee_number_seq
+    START WITH 1
+    INCREMENT BY 1
+    MINVALUE 1
+    MAXVALUE 999
+    CYCLE;
