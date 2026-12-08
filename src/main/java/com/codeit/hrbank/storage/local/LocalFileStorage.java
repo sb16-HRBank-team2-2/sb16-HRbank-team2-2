@@ -51,4 +51,9 @@ public class LocalFileStorage implements FileStorage {
         }
         return root.resolve(storagePath);
     }
+
+    @Override
+    public InputStream get(String storagePath) throws IOException {
+        return Files.newInputStream(resolveStoragePath(storagePath));
+    }
 }
