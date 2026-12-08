@@ -5,6 +5,8 @@ import com.codeit.hrbank.exception.ErrorCode;
 import com.codeit.hrbank.repository.EmployeeRepository;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -41,5 +43,19 @@ class EmployeeServiceTest {
 
         assertEquals(ErrorCode.DUPLICATE_EMAIL,
                 exception.getErrorCode());
+    }
+
+
+    @Test
+    void 사원번호_생성_성공() {
+        // given
+        LocalDate hireDate = LocalDate.of(2026, 12, 8);
+        when(employeeRepository.nextEmployeeNumber()).thenReturn(1L);
+
+        // when
+        String result = employeeService.generateEmployeeNumber(hireDate);
+
+        // then
+        assertEquals("EMP-2026-001", result);
     }
 }
