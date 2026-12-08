@@ -46,7 +46,13 @@ public class GlobalExceptionHandler {
         if (ex.isForReturnValue()) {
             return toResponse(ErrorCode.INTERNAL_SERVER_ERROR, null);
         }
-        return toResponse(ErrorCode.INVALID_INPUT_VALUE, null);
+        String details = ex.getParameterValidationResults().stream()
+                .flatMap(result -> result.getResolvableErrors().stream()
+                        .map(error -> result.getMethodParameter().getParameterName()
+                                + ": " + error.getDefaultMessage()))
+                .distinct()
+                .collect(Collectors.joining(", "));
+        return toResponse(ErrorCode.INVALID_INPUT_VALUE, details.isEmpty() ? null : details);
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
@@ -90,13 +96,13 @@ public class GlobalExceptionHandler {
         return toResponse(ErrorCode.RESOURCE_NOT_FOUND, null);
     }
 
-    // 4. 파일 업로드
+    // 4. 파일 업로드 (Swagger 명세에 맞춰 400)
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ErrorResponse> handleMaxUpload(MaxUploadSizeExceededException ex) {
         return toResponse(ErrorCode.FILE_SIZE_EXCEEDED, null);
     }
 
-    // 5. DB 제약 조건 - 원본 메시지에 SQL/제약 조건명이 있으므로 응답에 노출하지 않음
+    // 5. DB 제약 조건 (Swagger 명세에 맞춰 400) - 원본 메시지에 SQL/제약 조건명이 있으므로 응답에 노출하지 않음
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> handleDataIntegrity(DataIntegrityViolationException ex) {
         return toResponse(ErrorCode.DATA_INTEGRITY_VIOLATION, null);

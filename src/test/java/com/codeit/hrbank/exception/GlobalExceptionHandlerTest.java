@@ -11,11 +11,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -171,7 +173,7 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    @DisplayName("DataIntegrityViolationException이 발생하면 409로 응답하고 원본 메시지는 노출하지 않는다")
+    @DisplayName("DataIntegrityViolationException이 발생하면 400으로 응답하고 원본 메시지는 노출하지 않는다")
     void dataIntegrityViolation() throws Exception {
         // given
         String path = "/test/data-integrity";
@@ -186,7 +188,7 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    @DisplayName("MaxUploadSizeExceededException이 발생하면 413 FILE_SIZE_EXCEEDED로 응답한다")
+    @DisplayName("MaxUploadSizeExceededException이 발생하면 400 FILE_SIZE_EXCEEDED로 응답한다")
     void maxUploadSizeExceeded() throws Exception {
         // given
         String path = "/test/upload-too-large";
@@ -215,7 +217,7 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    @DisplayName("메서드 파라미터 검증에 실패하면 400 INVALID_INPUT_VALUE로 응답한다")
+    @DisplayName("메서드 파라미터 검증에 실패하면 400 INVALID_INPUT_VALUE와 파라미터별 오류 메시지를 details로 응답한다")
     void methodArgumentValidationFailure() throws Exception {
         // given
         String invalidPage = "0";
@@ -225,7 +227,7 @@ class GlobalExceptionHandlerTest {
 
         // then
         expectError(result, ErrorCode.INVALID_INPUT_VALUE)
-                .andExpect(jsonPath("$.details").doesNotExist())
+                .andExpect(jsonPath("$.details").value(containsString("page: ")))
                 .andExpect(r -> assertThat(r.getResolvedException())
                         .isInstanceOf(HandlerMethodValidationException.class));
     }
@@ -244,6 +246,27 @@ class GlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.details").doesNotExist())
                 .andExpect(r -> assertThat(r.getResolvedException())
                         .isInstanceOf(HandlerMethodValidationException.class));
+    }
+
+    @Test
+    @DisplayName("Swagger 명세에 맞춰 중복, 소속 직원 존재, 무결성 위반, 파일 용량 초과는 400으로 정의한다")
+    void errorCodeStatusMatchesSwagger() {
+        // given
+        List<ErrorCode> badRequestCodes = List.of(
+                ErrorCode.DUPLICATE_DEPARTMENT_NAME,
+                ErrorCode.DEPARTMENT_HAS_EMPLOYEES,
+                ErrorCode.DUPLICATE_EMAIL,
+                ErrorCode.DATA_INTEGRITY_VIOLATION,
+                ErrorCode.FILE_SIZE_EXCEEDED,
+                ErrorCode.INVALID_DATE_RANGE,
+                ErrorCode.INVALID_TIME_UNIT,
+                ErrorCode.INVALID_GROUP_BY,
+                ErrorCode.INVALID_BACKUP_STATUS);
+
+        // when & then
+        assertThat(badRequestCodes)
+                .allSatisfy(code -> assertThat(code.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
+        assertThat(ErrorCode.BACKUP_ALREADY_IN_PROGRESS.getStatus()).isEqualTo(HttpStatus.CONFLICT);
     }
 
     private ResultActions expectError(ResultActions result, ErrorCode errorCode) throws Exception {
