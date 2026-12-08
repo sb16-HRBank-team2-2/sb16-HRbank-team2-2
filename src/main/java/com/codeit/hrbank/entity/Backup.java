@@ -1,38 +1,48 @@
-package com.codeit.hrbank.entity.entity;
+package com.codeit.hrbank.entity;
 
 import com.codeit.hrbank.entity.type.BackupStatus;
-import jakarta.persistence.*;
-
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.Table;
 import java.time.Instant;
 
 @Entity
 @Table(name = "backup")
 public class Backup {
+
+  // PostgreSQL에서 백업 이력 ID를 생성한다.
   @Id
-  // Long과 IDENTITY는 ERD의 BIGINT 자동 생성 ID에 맞춘 것입니다.
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
 
   @Column(nullable = false, length = 45)
   private String worker;
 
-  // `Instant`는 PostgreSQL의 TIMESTAMPTZ에 대응시키기 위해
-  // 제안한 Java 타입입니다. 백업 시작·종료는 특정 시점을 기록하므로
-  // 타임존 해석이 필요한 LocalDateTime보다 의도가 분명합니다.
+  // 백업이 시작된 시점을 타임존 해석 없이 기록한다.
   @Column(name = "started_at", nullable = false)
   private Instant startedAt;
 
-  // `endedAt`은 IN_PROGRESS일 때 비어 있으므로
-  // nullable = false를 붙이지 않습니다.
-  // 종료 상태에서 시각을 필수로 만드는 규칙은
-  // 상태를 바꾸는 메서드를 작성할 때 반영합니다.
+  // 진행 중인 백업은 종료 시각이 확정될 때까지 비워 둔다.
   @Column(name = "ended_at")
   private Instant endedAt;
 
-  // `EnumType.STRING`으로 IN_PROGRESS 같은 상태 이름을 저장합니다.
+  // Enum 선언 순서가 바뀌어도 저장된 상태 이름은 유지된다.
   @Enumerated(EnumType.STRING)
   @Column(nullable = false, length = 20)
   private BackupStatus status;
+
+  // 결과 파일이 없는 이력은 file_id를 비워 두고, 같은 파일은 한 이력에서만 참조한다.
+  @OneToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "file_id", unique = true)
+  private StoredFile storedFile;
 
   protected Backup() {}
 
