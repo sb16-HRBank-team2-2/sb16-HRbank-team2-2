@@ -59,4 +59,9 @@ public class Backup {
   public static Backup createInProgress(String worker, Instant startedAt) {
     return new Backup(worker, startedAt);
   }
+
+  // 다음 백업에서 직원 변경 이력을 확인할 기준 시각을 제공한다.
+  public Instant getStartedAt() {
+    return startedAt;
+  }
 }
