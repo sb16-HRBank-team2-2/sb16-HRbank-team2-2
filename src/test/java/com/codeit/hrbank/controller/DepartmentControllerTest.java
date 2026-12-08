@@ -1,0 +1,215 @@
+package com.codeit.hrbank.controller;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.startsWith;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+
+import com.codeit.hrbank.dto.request.DepartmentCreateRequest;
+import com.codeit.hrbank.dto.response.DepartmentDto;
+import com.codeit.hrbank.exception.BusinessException;
+import com.codeit.hrbank.exception.ErrorCode;
+import com.codeit.hrbank.exception.GlobalExceptionHandler;
+import com.codeit.hrbank.service.DepartmentService;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+class DepartmentControllerTest {
+
+    private static final String URL = "/api/departments";
+
+    private DepartmentService departmentService;
+    private MockMvc mockMvc;
+
+    @BeforeEach
+    void setUp() {
+        departmentService = mock(DepartmentService.class);
+        mockMvc = MockMvcBuilders.standaloneSetup(new DepartmentController(departmentService))
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .defaultResponseCharacterEncoding(StandardCharsets.UTF_8)
+                .build();
+    }
+
+    @Test
+    @DisplayName("올바른 요청이면 200과 생성된 부서 정보를 응답하고 요청 값을 서비스에 전달한다")
+    void create() throws Exception {
+        // given
+        String body = json("개발팀", "백엔드 개발을 담당한다", "2020-03-01");
+        DepartmentCreateRequest expectedReq = new DepartmentCreateRequest(
+                "개발팀", "백엔드 개발을 담당한다", LocalDate.of(2020, 3, 1));
+        given(departmentService.create(expectedReq)).willReturn(new DepartmentDto(
+                1L, "개발팀", "백엔드 개발을 담당한다", LocalDate.of(2020, 3, 1), 0L));
+
+        // when
+        ResultActions result = perform(body);
+
+        // then
+        result.andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.name").value("개발팀"))
+                .andExpect(jsonPath("$.description").value("백엔드 개발을 담당한다"))
+                .andExpect(jsonPath("$.establishedDate").value("2020-03-01"))
+                .andExpect(jsonPath("$.employeeCount").value(0));
+        verify(departmentService).create(expectedReq);
+    }
+
+    @Test
+    @DisplayName("이름이 공백이면 400 INVALID_INPUT_VALUE로 응답하고 서비스를 호출하지 않는다")
+    void createWithBlankName() throws Exception {
+        // given
+        String body = json(" ", "설명", "2020-03-01");
+
+        // when
+        ResultActions result = perform(body);
+
+        // then
+        expectError(result, ErrorCode.INVALID_INPUT_VALUE)
+                .andExpect(jsonPath("$.details").value(startsWith("name: ")));
+        verify(departmentService, never()).create(any());
+    }
+
+    @Test
+    @DisplayName("이름이 101자이면 400 INVALID_INPUT_VALUE로 응답하고 서비스를 호출하지 않는다")
+    void createWithTooLongName() throws Exception {
+        // given
+        String body = json("가".repeat(101), "설명", "2020-03-01");
+
+        // when
+        ResultActions result = perform(body);
+
+        // then
+        expectError(result, ErrorCode.INVALID_INPUT_VALUE)
+                .andExpect(jsonPath("$.details").value(startsWith("name: ")));
+        verify(departmentService, never()).create(any());
+    }
+
+    @Test
+    @DisplayName("설명이 501자이면 400 INVALID_INPUT_VALUE로 응답하고 서비스를 호출하지 않는다")
+    void createWithTooLongDescription() throws Exception {
+        // given
+        String body = json("개발팀", "가".repeat(501), "2020-03-01");
+
+        // when
+        ResultActions result = perform(body);
+
+        // then
+        expectError(result, ErrorCode.INVALID_INPUT_VALUE)
+                .andExpect(jsonPath("$.details").value(startsWith("description: ")));
+        verify(departmentService, never()).create(any());
+    }
+
+    @Test
+    @DisplayName("설립일이 없으면 400 INVALID_INPUT_VALUE로 응답하고 서비스를 호출하지 않는다")
+    void createWithoutEstablishedDate() throws Exception {
+        // given
+        String body = "{\"name\": \"개발팀\", \"description\": \"설명\"}";
+
+        // when
+        ResultActions result = perform(body);
+
+        // then
+        expectError(result, ErrorCode.INVALID_INPUT_VALUE)
+                .andExpect(jsonPath("$.details").value(startsWith("establishedDate: ")));
+        verify(departmentService, never()).create(any());
+    }
+
+    @Test
+    @DisplayName("이름 100자, 설명 500자는 검증을 통과해 서비스가 호출된다")
+    void createWithMaxLength() throws Exception {
+        // given
+        String name = "가".repeat(100);
+        String description = "나".repeat(500);
+        DepartmentCreateRequest expectedReq = new DepartmentCreateRequest(
+                name, description, LocalDate.of(2020, 3, 1));
+        given(departmentService.create(expectedReq)).willReturn(new DepartmentDto(
+                1L, name, description, LocalDate.of(2020, 3, 1), 0L));
+
+        // when
+        ResultActions result = perform(json(name, description, "2020-03-01"));
+
+        // then
+        result.andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value(name))
+                .andExpect(jsonPath("$.description").value(description));
+        verify(departmentService).create(expectedReq);
+    }
+
+    @Test
+    @DisplayName("서비스에서 부서 이름 중복 예외가 발생하면 DUPLICATE_DEPARTMENT_NAME의 상태 코드와 메시지로 응답한다")
+    void createWithDuplicateName() throws Exception {
+        // given
+        given(departmentService.create(any()))
+                .willThrow(new BusinessException(ErrorCode.DUPLICATE_DEPARTMENT_NAME));
+
+        // when
+        ResultActions result = perform(json("개발팀", "설명", "2020-03-01"));
+
+        // then
+        expectError(result, ErrorCode.DUPLICATE_DEPARTMENT_NAME)
+                .andExpect(jsonPath("$.details").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("JSON 형식이 잘못되면 400 INVALID_REQUEST_BODY로 응답하고 서비스를 호출하지 않는다")
+    void createWithMalformedJson() throws Exception {
+        // given
+        String body = "{\"name\": \"개발팀\", ";
+
+        // when
+        ResultActions result = perform(body);
+
+        // then
+        expectError(result, ErrorCode.INVALID_REQUEST_BODY)
+                .andExpect(jsonPath("$.details").doesNotExist());
+        verify(departmentService, never()).create(any());
+    }
+
+    @Test
+    @DisplayName("설립일이 날짜 형식이 아니면 400 INVALID_REQUEST_BODY로 응답하고 서비스를 호출하지 않는다")
+    void createWithInvalidDate() throws Exception {
+        // given
+        String body = json("개발팀", "설명", "2020-13-45");
+
+        // when
+        ResultActions result = perform(body);
+
+        // then
+        expectError(result, ErrorCode.INVALID_REQUEST_BODY)
+                .andExpect(jsonPath("$.details").doesNotExist());
+        verify(departmentService, never()).create(any());
+    }
+
+    private ResultActions perform(String body) throws Exception {
+        return mockMvc.perform(post(URL)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
+    }
+
+    private ResultActions expectError(ResultActions result, ErrorCode errorCode) throws Exception {
+        return result
+                .andExpect(status().is(errorCode.getStatus().value()))
+                .andExpect(jsonPath("$.status").value(errorCode.getStatus().value()))
+                .andExpect(jsonPath("$.message").value(errorCode.getMessage()))
+                .andExpect(jsonPath("$.timestamp").isString());
+    }
+
+    private String json(String name, String description, String establishedDate) {
+        return "{\"name\": \"" + name + "\", \"description\": \"" + description
+                + "\", \"establishedDate\": \"" + establishedDate + "\"}";
+    }
+}
