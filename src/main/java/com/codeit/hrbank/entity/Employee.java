@@ -8,7 +8,6 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.UUID;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -21,8 +20,10 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Getter
@@ -40,31 +41,44 @@ public class Employee {
     private String email;
 
     @Column(nullable = false, unique = true, length = 30)
-    private UUID employee_number;
+    private String employeeNumber;
 
-    @ManyToOne(fetch =FetchType.LAZY)
-    @JoinColumn(name="department_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "department_id", nullable = false)
     private Department department;
 
     @Column(nullable = false, length = 50)
     private String position;
 
     @Column(nullable = false)
-    private LocalDate hire_date;
+    private LocalDate hireDate;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private EmployeeStatus status = EmployeeStatus.ACTIVE;
 
-//    @ManyToOne(fetch = FetchType.LAZY)
-//    @JoinColumn(name = "profile_image_id", unique = true)
-//    private FileMetadata profile
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "profile_image_id", unique = true)
+    private StoredFile storedFile;
+
     @Column
-    private LocalDate resigned_at;
+    private LocalDate resignedAt;
 
     @CreatedDate
-    private Instant created_at;
+    private Instant createdAt;
 
     @LastModifiedDate
-    private Instant updated_at;
+    private Instant updatedAt;
+
+    public Employee(String name, String email, String employeeNumber,
+                    Department department, String position,
+                    LocalDate hireDate, StoredFile storedFile) {
+        this.name = name;
+        this.email = email;
+        this.employeeNumber = employeeNumber;
+        this.department = department;
+        this.position = position;
+        this.hireDate = hireDate;
+        this.storedFile = storedFile;
+    }
 }
