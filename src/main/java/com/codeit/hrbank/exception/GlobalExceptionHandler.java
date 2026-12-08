@@ -43,6 +43,9 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HandlerMethodValidationException.class)
     public ResponseEntity<ErrorResponse> handleMethodValidation(HandlerMethodValidationException ex) {
+        if (ex.isForReturnValue()) {
+            return toResponse(ErrorCode.INTERNAL_SERVER_ERROR, null);
+        }
         return toResponse(ErrorCode.INVALID_INPUT_VALUE, null);
     }
 

@@ -1,5 +1,6 @@
 package com.codeit.hrbank.exception;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -25,9 +26,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
@@ -211,6 +214,38 @@ class GlobalExceptionHandlerTest {
                 .andExpect(content().string(not(containsString(INTERNAL_MESSAGE))));
     }
 
+    @Test
+    @DisplayName("메서드 파라미터 검증에 실패하면 400 INVALID_INPUT_VALUE로 응답한다")
+    void methodArgumentValidationFailure() throws Exception {
+        // given
+        String invalidPage = "0";
+
+        // when
+        ResultActions result = mockMvc.perform(get("/test/page").param("page", invalidPage));
+
+        // then
+        expectError(result, ErrorCode.INVALID_INPUT_VALUE)
+                .andExpect(jsonPath("$.details").doesNotExist())
+                .andExpect(r -> assertThat(r.getResolvedException())
+                        .isInstanceOf(HandlerMethodValidationException.class));
+    }
+
+    @Test
+    @DisplayName("반환값 검증에 실패하면 서버 오류로 보고 500 INTERNAL_SERVER_ERROR로 응답한다")
+    void returnValueValidationFailure() throws Exception {
+        // given
+        String path = "/test/invalid-return";
+
+        // when
+        ResultActions result = mockMvc.perform(get(path));
+
+        // then
+        expectError(result, ErrorCode.INTERNAL_SERVER_ERROR)
+                .andExpect(jsonPath("$.details").doesNotExist())
+                .andExpect(r -> assertThat(r.getResolvedException())
+                        .isInstanceOf(HandlerMethodValidationException.class));
+    }
+
     private ResultActions expectError(ResultActions result, ErrorCode errorCode) throws Exception {
         return result
                 .andExpect(status().is(errorCode.getStatus().value()))
@@ -255,6 +290,17 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/test/upload-too-large")
         String uploadTooLarge() {
             throw new MaxUploadSizeExceededException(10L * 1024 * 1024);
+        }
+
+        @GetMapping("/test/page")
+        String page(@RequestParam @Min(1) int page) {
+            return "ok";
+        }
+
+        @NotBlank
+        @GetMapping("/test/invalid-return")
+        String invalidReturn() {
+            return "";
         }
 
         @GetMapping("/test/unexpected")
