@@ -1,5 +1,6 @@
 package com.codeit.hrbank.exception;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -10,11 +11,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -25,9 +28,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
@@ -168,7 +173,7 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    @DisplayName("DataIntegrityViolationException이 발생하면 409로 응답하고 원본 메시지는 노출하지 않는다")
+    @DisplayName("DataIntegrityViolationException이 발생하면 400으로 응답하고 원본 메시지는 노출하지 않는다")
     void dataIntegrityViolation() throws Exception {
         // given
         String path = "/test/data-integrity";
@@ -183,7 +188,7 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    @DisplayName("MaxUploadSizeExceededException이 발생하면 413 FILE_SIZE_EXCEEDED로 응답한다")
+    @DisplayName("MaxUploadSizeExceededException이 발생하면 400 FILE_SIZE_EXCEEDED로 응답한다")
     void maxUploadSizeExceeded() throws Exception {
         // given
         String path = "/test/upload-too-large";
@@ -209,6 +214,59 @@ class GlobalExceptionHandlerTest {
         expectError(result, ErrorCode.INTERNAL_SERVER_ERROR)
                 .andExpect(jsonPath("$.details").doesNotExist())
                 .andExpect(content().string(not(containsString(INTERNAL_MESSAGE))));
+    }
+
+    @Test
+    @DisplayName("메서드 파라미터 검증에 실패하면 400 INVALID_INPUT_VALUE와 파라미터별 오류 메시지를 details로 응답한다")
+    void methodArgumentValidationFailure() throws Exception {
+        // given
+        String invalidPage = "0";
+
+        // when
+        ResultActions result = mockMvc.perform(get("/test/page").param("page", invalidPage));
+
+        // then
+        expectError(result, ErrorCode.INVALID_INPUT_VALUE)
+                .andExpect(jsonPath("$.details").value(containsString("page: ")))
+                .andExpect(r -> assertThat(r.getResolvedException())
+                        .isInstanceOf(HandlerMethodValidationException.class));
+    }
+
+    @Test
+    @DisplayName("반환값 검증에 실패하면 서버 오류로 보고 500 INTERNAL_SERVER_ERROR로 응답한다")
+    void returnValueValidationFailure() throws Exception {
+        // given
+        String path = "/test/invalid-return";
+
+        // when
+        ResultActions result = mockMvc.perform(get(path));
+
+        // then
+        expectError(result, ErrorCode.INTERNAL_SERVER_ERROR)
+                .andExpect(jsonPath("$.details").doesNotExist())
+                .andExpect(r -> assertThat(r.getResolvedException())
+                        .isInstanceOf(HandlerMethodValidationException.class));
+    }
+
+    @Test
+    @DisplayName("Swagger 명세에 맞춰 중복, 소속 직원 존재, 무결성 위반, 파일 용량 초과는 400으로 정의한다")
+    void errorCodeStatusMatchesSwagger() {
+        // given
+        List<ErrorCode> badRequestCodes = List.of(
+                ErrorCode.DUPLICATE_DEPARTMENT_NAME,
+                ErrorCode.DEPARTMENT_HAS_EMPLOYEES,
+                ErrorCode.DUPLICATE_EMAIL,
+                ErrorCode.DATA_INTEGRITY_VIOLATION,
+                ErrorCode.FILE_SIZE_EXCEEDED,
+                ErrorCode.INVALID_DATE_RANGE,
+                ErrorCode.INVALID_TIME_UNIT,
+                ErrorCode.INVALID_GROUP_BY,
+                ErrorCode.INVALID_BACKUP_STATUS);
+
+        // when & then
+        assertThat(badRequestCodes)
+                .allSatisfy(code -> assertThat(code.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
+        assertThat(ErrorCode.BACKUP_ALREADY_IN_PROGRESS.getStatus()).isEqualTo(HttpStatus.CONFLICT);
     }
 
     private ResultActions expectError(ResultActions result, ErrorCode errorCode) throws Exception {
@@ -255,6 +313,17 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/test/upload-too-large")
         String uploadTooLarge() {
             throw new MaxUploadSizeExceededException(10L * 1024 * 1024);
+        }
+
+        @GetMapping("/test/page")
+        String page(@RequestParam @Min(1) int page) {
+            return "ok";
+        }
+
+        @NotBlank
+        @GetMapping("/test/invalid-return")
+        String invalidReturn() {
+            return "";
         }
 
         @GetMapping("/test/unexpected")
