@@ -5,7 +5,6 @@ spring:
     multipart:
       max-file-size: 5MB
       max-request-size: 10MB
-
 server:
   tomcat:
     max-swallow-size: 20MB

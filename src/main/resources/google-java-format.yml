@@ -1,20 +1,6 @@
 spring:
   application:
     name: hr-bank
-  jpa:
-    hibernate:
-      ddl-auto: validate # Entity와 테이블 비교 후 일치 시 실행
-    show-sql: true # 실행되는 SQL문 출력
-    properties:
-      hibernate:
-        format_sql: true # SQL문 정렬
-    open-in-view: false
-  datasource:
-    url: jdbc:postgresql://localhost:5432/hrbank
-    username: hrbank_user
-    password: hrbank1234
-    driver-class-name: org.postgresql.Driver
-
 name: google-java-format # 워크플로우의 이름
 on: [ push, pull_request ] # 깃 저장소의 push, pull_request 이벤트에 의해 트리거된다.
 jobs:

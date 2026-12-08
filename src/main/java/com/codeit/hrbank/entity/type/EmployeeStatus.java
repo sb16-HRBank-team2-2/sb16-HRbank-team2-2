@@ -1,4 +1,4 @@
-package com.codeit.hrbank.entity;
+package com.codeit.hrbank.entity.type;
 
 public enum EmployeeStatus {
     ACTIVE, // 재직중
