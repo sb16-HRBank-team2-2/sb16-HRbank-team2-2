@@ -22,14 +22,11 @@ public class LocalFileStorage implements FileStorage {
 
     @Override
     public void put(String storagePath, InputStream inputStream) throws IOException {
-        if (!UUID.fromString(storagePath).toString().equals(storagePath)) {
-            throw new IllegalArgumentException("저장 경로에는 UUID 파일명을 사용해야 합니다.");
-        }
-
+        Path target = resolveStoragePath(storagePath);
         Files.createDirectories(root);
-        Path target = root.resolve(storagePath);
-        OutputStream output = Files.newOutputStream(
-                target, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
+
+        OutputStream output =
+                Files.newOutputStream(target, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
 
         try (output) {
             inputStream.transferTo(output);
@@ -41,5 +38,17 @@ public class LocalFileStorage implements FileStorage {
             }
             throw e;
         }
+    }
+
+    @Override
+    public void delete(String storagePath) throws IOException {
+        Files.deleteIfExists(resolveStoragePath(storagePath));
+    }
+
+    private Path resolveStoragePath(String storagePath) {
+        if (!UUID.fromString(storagePath).toString().equals(storagePath)) {
+            throw new IllegalArgumentException("저장 경로에는 UUID 파일명을 사용해야 합니다.");
+        }
+        return root.resolve(storagePath);
     }
 }
