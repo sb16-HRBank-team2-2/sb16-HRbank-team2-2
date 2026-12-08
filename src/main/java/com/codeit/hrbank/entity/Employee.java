@@ -42,7 +42,7 @@ public class Employee {
     private LocalDate hire_date;
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private Status status = Status.ACTIVE;
+    private EmployeeStatus status = EmployeeStatus.ACTIVE;
 //    @ManyToOne(fetch = FetchType.LAZY)
 //    @JoinColumn(name = "profile_image_id", unique = true)
 //    private FileMetadata profile
