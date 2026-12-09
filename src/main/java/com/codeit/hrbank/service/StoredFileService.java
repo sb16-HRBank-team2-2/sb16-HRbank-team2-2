@@ -2,49 +2,17 @@ package com.codeit.hrbank.service;
 
 import com.codeit.hrbank.dto.response.FileDownloadDto;
 import com.codeit.hrbank.entity.StoredFile;
-import com.codeit.hrbank.exception.BusinessException;
-import com.codeit.hrbank.exception.ErrorCode;
-import com.codeit.hrbank.repository.StoredFileRepository;
-import com.codeit.hrbank.storage.FileStorage;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.NoSuchFileException;
-import java.util.UUID;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
 
-@Service
-@RequiredArgsConstructor
-public class StoredFileService {
+public interface StoredFileService {
 
-    private final FileStorage fileStorage;
-    private final StoredFileRepository storedFileRepository;
-
-    public Long save(
+    Long save(
             String fileName,
             String contentType,
             long size,
             StoredFile.Purpose purpose,
-            InputStream inputStream) throws IOException {
-        String storagePath = UUID.randomUUID().toString();
-        fileStorage.put(storagePath, inputStream);
+            InputStream inputStream) throws IOException;
 
-        StoredFile storedFile = new StoredFile(fileName, contentType, size, storagePath, purpose);
-        return storedFileRepository.save(storedFile).getId();
-    }
-
-    public FileDownloadDto download(Long id) {
-        StoredFile storedFile = storedFileRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.FILE_NOT_FOUND));
-
-        try {
-            InputStream inputStream = fileStorage.get(storedFile.getStoragePath());
-            return new FileDownloadDto(
-                    storedFile.getFileName(), storedFile.getContentType(), storedFile.getSize(), inputStream);
-        } catch (NoSuchFileException e) {
-            throw new BusinessException(ErrorCode.FILE_NOT_FOUND);
-        } catch (IOException e) {
-            throw new BusinessException(ErrorCode.FILE_DOWNLOAD_FAILED);
-        }
-    }
+    FileDownloadDto download(Long id);
 }

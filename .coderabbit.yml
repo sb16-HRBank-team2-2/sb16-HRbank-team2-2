@@ -1,0 +1,35 @@
+language: "ko-KR"
+early_access: false
+
+reviews:
+  profile: "assertive"
+  auto_approvals:
+    enabled: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: false
+
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+    drafts: false
+    base_branches:
+      - "^main$"
+      - "^develop$"
+
+  path_instructions:
+    - path: "**/*.java"
+      instructions: |
+        - Google Java Style Guide를 준수하는지 확인해주세요.
+        - Spring Boot와 Spring Data JPA의 모범 사례를 확인해주세요.
+        - 객체지향 설계 원칙을 준수하는지 확인해주세요.
+        - 트랜잭션 범위와 예외 처리가 적절한지 확인해주세요.
+        - N+1 문제와 불필요한 쿼리를 확인해주세요.
+        - 중복 코드와 불필요한 의존성을 확인해주세요.
+        - 변수명과 메서드명이 명확한지 확인해주세요.
+        - 보안 취약점과 민감정보 노출을 확인해주세요.
+        - 개선이 필요한 이유와 수정 예시를 설명해주세요.
+
+chat:
+  auto_reply: true

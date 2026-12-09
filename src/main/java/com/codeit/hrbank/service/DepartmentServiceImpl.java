@@ -7,6 +7,7 @@ import com.codeit.hrbank.exception.BusinessException;
 import com.codeit.hrbank.exception.ErrorCode;
 import com.codeit.hrbank.mapper.DepartmentMapper;
 import com.codeit.hrbank.repository.DepartmentRepository;
+import com.codeit.hrbank.repository.EmployeeRepository;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +20,7 @@ import lombok.RequiredArgsConstructor;
 public class DepartmentServiceImpl implements DepartmentService {
 
     private final DepartmentRepository departmentRepository;
+    private final EmployeeRepository employeeRepository;
     private final DepartmentMapper departmentMapper;
 
     @Override
@@ -31,4 +33,18 @@ public class DepartmentServiceImpl implements DepartmentService {
         departmentRepository.save(department);
         return departmentMapper.toResponse(department);
     }
+
+    @Override
+    @Transactional
+    public void delete(Long id) {
+        if (!departmentRepository.existsById(id)) {
+            throw new BusinessException(ErrorCode.DEPARTMENT_NOT_FOUND);
+        }
+
+        if (employeeRepository.existsByDepartmentId(id)) {
+            throw new BusinessException(ErrorCode.DEPARTMENT_HAS_EMPLOYEES);
+        }
+        departmentRepository.deleteById(id);
+    }
+
 }
