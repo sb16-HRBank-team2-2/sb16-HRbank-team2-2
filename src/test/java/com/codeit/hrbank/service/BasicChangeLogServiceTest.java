@@ -2,24 +2,35 @@ package com.codeit.hrbank.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import com.codeit.hrbank.dto.response.ChangeLogDetailDto;
+import com.codeit.hrbank.dto.response.DiffDto;
 import com.codeit.hrbank.entity.ChangeLog;
 import com.codeit.hrbank.entity.ChangeLogDiff;
 import com.codeit.hrbank.entity.type.ChangeLogType;
+import com.codeit.hrbank.exception.BusinessException;
+import com.codeit.hrbank.exception.ErrorCode;
+import com.codeit.hrbank.mapper.ChangeLogMapper;
 import com.codeit.hrbank.repository.ChangeLogRepository;
 import com.codeit.hrbank.service.basic.BasicChangeLogService;
 import com.codeit.hrbank.util.EmployeeDiffCalculator.Snapshot;
 import java.time.LocalDate;
+import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mapstruct.factory.Mappers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 class BasicChangeLogServiceTest {
@@ -28,6 +39,9 @@ class BasicChangeLogServiceTest {
 
     @Mock
     private ChangeLogRepository changeLogRepository;
+
+    @Spy
+    private ChangeLogMapper changeLogMapper = Mappers.getMapper(ChangeLogMapper.class);
 
     @InjectMocks
     private BasicChangeLogService changeLogService;
@@ -42,6 +56,8 @@ class BasicChangeLogServiceTest {
         verify(changeLogRepository).save(captor.capture());
         return captor.getValue();
     }
+
+    // ---- record ----
 
     @Test
     @DisplayName("수정 시 바뀐 항목만 diff로 저장한다")
@@ -94,5 +110,40 @@ class BasicChangeLogServiceTest {
         assertEquals("김철수", saved.getEmployeeName());
         assertEquals(7, saved.getDiffs().size());
         assertNull(saved.getDiffs().get(0).getAfter());
+    }
+
+    // ---- findDetail ----
+
+    @Test
+    @DisplayName("ID로 이력 상세와 변경 항목을 조회한다")
+    void findDetail() {
+        ChangeLog changeLog = ChangeLog.create(
+                ChangeLogType.UPDATED, "EMP-001", "김철수", "승진", IP);
+        changeLog.addDiff("position", "사원", "대리");
+        ReflectionTestUtils.setField(changeLog, "id", 7L);
+        given(changeLogRepository.findById(7L)).willReturn(Optional.of(changeLog));
+
+        ChangeLogDetailDto detail = changeLogService.findDetail(7L);
+
+        assertEquals(7L, detail.id());
+        assertEquals(ChangeLogType.UPDATED, detail.type());
+        assertEquals("EMP-001", detail.employeeNumber());
+        assertEquals("김철수", detail.employeeName());
+        assertEquals("승진", detail.memo());
+        assertEquals(IP, detail.ipAddress());
+        assertNull(detail.profileImageId());
+        assertEquals(1, detail.diffs().size());
+        assertEquals(new DiffDto("position", "사원", "대리"), detail.diffs().get(0));
+    }
+
+    @Test
+    @DisplayName("없는 ID로 조회하면 CHANGE_LOG_NOT_FOUND 예외가 발생한다")
+    void findDetailNotFound() {
+        given(changeLogRepository.findById(999L)).willReturn(Optional.empty());
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> changeLogService.findDetail(999L));
+
+        assertEquals(ErrorCode.CHANGE_LOG_NOT_FOUND, ex.getErrorCode());
     }
 }
