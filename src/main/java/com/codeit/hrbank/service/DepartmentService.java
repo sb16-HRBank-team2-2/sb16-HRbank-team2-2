@@ -8,4 +8,6 @@ public interface DepartmentService {
     DepartmentDto create(DepartmentCreateRequest req);
 
     void delete(Long id);
+
+    DepartmentDto find(Long id);
 }

@@ -10,6 +10,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import java.time.LocalDate;
+import java.util.Optional;
 
 import com.codeit.hrbank.dto.request.DepartmentCreateRequest;
 import com.codeit.hrbank.dto.response.DepartmentDto;
@@ -19,6 +20,7 @@ import com.codeit.hrbank.exception.ErrorCode;
 import com.codeit.hrbank.mapper.DepartmentMapperImpl;
 import com.codeit.hrbank.repository.DepartmentRepository;
 import com.codeit.hrbank.repository.EmployeeRepository;
+import com.codeit.hrbank.service.basic.DepartmentServiceImpl;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -27,6 +29,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * 매퍼는 실제 구현체(DepartmentMapperImpl)를 사용한다.
@@ -138,5 +141,38 @@ class DepartmentServiceImplTest {
                 .extracting(ex -> ((BusinessException) ex).getErrorCode())
                 .isEqualTo(ErrorCode.DEPARTMENT_HAS_EMPLOYEES);
         verify(departmentRepository, never()).deleteById(anyLong());
+    }
+
+    @Test
+    @DisplayName("부서가 존재하면 부서 정보와 소속 직원 수를 담은 DTO를 반환한다")
+    void find() {
+        // given
+        Long id = 1L;
+        Department department = new Department("개발팀", "백엔드 개발을 담당한다", LocalDate.of(2020, 3, 1));
+        ReflectionTestUtils.setField(department, "id", id);
+        given(departmentRepository.findById(id)).willReturn(Optional.of(department));
+        given(employeeRepository.countByDepartmentId(id)).willReturn(3L);
+
+        // when
+        DepartmentDto result = departmentService.find(id);
+
+        // then
+        assertThat(result).isEqualTo(new DepartmentDto(
+                1L, "개발팀", "백엔드 개발을 담당한다", LocalDate.of(2020, 3, 1), 3L));
+    }
+
+    @Test
+    @DisplayName("존재하지 않는 부서면 DEPARTMENT_NOT_FOUND 예외가 발생하고 직원 수를 조회하지 않는다")
+    void findWithNotFound() {
+        // given
+        Long id = 1L;
+        given(departmentRepository.findById(id)).willReturn(Optional.empty());
+
+        // when & then
+        assertThatThrownBy(() -> departmentService.find(id))
+                .isInstanceOf(BusinessException.class)
+                .extracting(ex -> ((BusinessException) ex).getErrorCode())
+                .isEqualTo(ErrorCode.DEPARTMENT_NOT_FOUND);
+        verify(employeeRepository, never()).countByDepartmentId(anyLong());
     }
 }
