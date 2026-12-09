@@ -12,8 +12,14 @@ import java.time.LocalDate;
 import java.util.List;
 
 public interface EmployeeRepository extends JpaRepository<Employee, Long> {
-
+    
     boolean existsByEmail(String email);
+
+    boolean existsByDepartmentId(Long departmentId);
+
+    long countByDepartmentId(Long departmentId);
+
+    // 이 아래에 기존 CSV 조회 쿼리와 EmployeeCsvRow 인터페이스를 유지한다.
 
     // 마지막으로 내보낸 직원 ID 다음부터 조회해 페이지 사이의 중복을 피한다.
     // CSV에 필요한 값만 조회하고 부서명도 같은 쿼리에서 가져온다.
@@ -47,4 +53,5 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
 
         EmployeeStatus getStatus();
     }
+
 }

@@ -2,6 +2,7 @@ package com.codeit.hrbank.controller;
 
 import com.codeit.hrbank.dto.response.FileDownloadDto;
 import com.codeit.hrbank.service.StoredFileService;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpHeaders;
@@ -34,13 +35,13 @@ public class FileController {
                 contentType = storedType;
             }
         } catch (InvalidMediaTypeException ignored) {
-            // 저장된 MIME 타입이 잘못되면 기본 바이너리 타입을 사용한다.
+            // 저장된 MIME 타입이 잘못되면 기본 바이너리 타입을 사용하기
         }
 
         String fileName = UriUtils.encode(file.fileName(), StandardCharsets.UTF_8);
 
         return ResponseEntity.ok()
-                .contentType(contentType)
+                .contentType(contentType).contentLength(file.size())
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename*=UTF-8''" + fileName)
                 .body(new InputStreamResource(file.inputStream()));
     }
