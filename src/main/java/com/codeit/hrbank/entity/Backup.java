@@ -12,9 +12,12 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import lombok.Getter;
+
 import java.time.Instant;
 import java.util.Objects;
 
+@Getter
 @Entity
 @Table(name = "backup")
 public class Backup {
@@ -75,5 +78,22 @@ public class Backup {
   // 백업 작업이 끝나면 이 ID로 같은 이력의 성공 또는 실패 상태를 갱신한다.
   public Long getId() {
     return id;
+  }
+
+  // 저장이 끝난 CSV와 종료 시각을 기존 진행 이력에 함께 연결한다.
+  public void complete(StoredFile csvFile, Instant endedAt) {
+    if (status != BackupStatus.IN_PROGRESS) {
+      throw new IllegalStateException("진행 중인 백업만 완료할 수 있습니다.");
+    }
+
+    Objects.requireNonNull(csvFile, "csvFile");
+    Objects.requireNonNull(endedAt, "endedAt");
+    if (csvFile.getPurpose() != StoredFile.Purpose.BACKUP_CSV) {
+      throw new IllegalArgumentException("백업 결과 파일은 CSV여야 합니다.");
+    }
+
+    this.storedFile = csvFile;
+    this.endedAt = endedAt;
+    this.status = BackupStatus.COMPLETED;
   }
 }
