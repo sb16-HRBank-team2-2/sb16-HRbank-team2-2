@@ -320,10 +320,10 @@ class DepartmentRepositorySearchTest {
         Employee employee = new Employee();
         ReflectionTestUtils.setField(employee, "name", name);
         ReflectionTestUtils.setField(employee, "email", email);
-        ReflectionTestUtils.setField(employee, "employee_number", UUID.randomUUID());
+        ReflectionTestUtils.setField(employee, "employeeNumber", "TEST-" + email);
         ReflectionTestUtils.setField(employee, "department", department);
         ReflectionTestUtils.setField(employee, "position", "사원");
-        ReflectionTestUtils.setField(employee, "hire_date", LocalDate.of(2023, 1, 2));
+        ReflectionTestUtils.setField(employee, "hireDate", LocalDate.of(2023, 1, 2));
         entityManager.persist(employee);
     }
 
