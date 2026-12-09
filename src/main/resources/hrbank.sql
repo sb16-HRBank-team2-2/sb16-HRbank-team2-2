@@ -68,6 +68,12 @@ CREATE TABLE backup (
         FOREIGN KEY (file_id) REFERENCES file_metadata (id) ON DELETE RESTRICT
 );
 
+
+CREATE INDEX idx_change_log_changed_at_id ON change_log (changed_at, id);
+CREATE INDEX idx_change_log_ip_address_id ON change_log (ip_address, id);
+CREATE INDEX idx_change_log_employee_number ON change_log (employee_number);
+CREATE INDEX idx_change_log_diff_change_log_id ON change_log_diff (change_log_id);
+
 CREATE SEQUENCE employee_number_seq
     START WITH 1
     INCREMENT BY 1

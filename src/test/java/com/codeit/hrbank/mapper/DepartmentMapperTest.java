@@ -89,4 +89,32 @@ class DepartmentMapperTest {
         // then
         assertThat(dto).isNull();
     }
+
+    @Test
+    @DisplayName("직원 수를 받는 toResponse는 엔티티의 id, 이름, 설명, 설립일과 전달받은 직원 수를 옮긴다")
+    void toResponseWithEmployeeCount() {
+        // given
+        Department department = new Department("개발팀", "백엔드 개발을 담당한다", LocalDate.of(2020, 3, 1));
+        ReflectionTestUtils.setField(department, "id", 7L);
+
+        // when
+        DepartmentDto dto = departmentMapper.toResponse(department, 5L);
+
+        // then
+        assertThat(dto).isEqualTo(new DepartmentDto(
+                7L, "개발팀", "백엔드 개발을 담당한다", LocalDate.of(2020, 3, 1), 5L));
+    }
+
+    @Test
+    @DisplayName("직원 수를 받는 toResponse에 부서로 null을 넘기면 null을 반환한다")
+    void toResponseWithEmployeeCountAndNull() {
+        // given
+        Department department = null;
+
+        // when
+        DepartmentDto dto = departmentMapper.toResponse(department, 5L);
+
+        // then
+        assertThat(dto).isNull();
+    }
 }

@@ -1,0 +1,92 @@
+package com.codeit.hrbank.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.codeit.hrbank.entity.Backup;
+import com.codeit.hrbank.entity.ChangeLog;
+import com.codeit.hrbank.entity.StoredFile;
+import com.codeit.hrbank.entity.type.BackupStatus;
+import com.codeit.hrbank.entity.type.ChangeLogType;
+import jakarta.persistence.EntityManager;
+import java.time.Instant;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.util.ReflectionTestUtils;
+
+// 실제 JPA 조회를 사용해 최신 성공 이력과 변경 시각의 비교 기준을 검증한다.
+@DataJpaTest(
+    properties = {"spring.jpa.hibernate.ddl-auto=create-drop", "spring.sql.init.mode=never"})
+@Import(BackupRequirementServiceImpl.class)
+class BackupRequirementServiceTest {
+
+  private static final Instant BACKUP_STARTED_AT = Instant.parse("2026-12-09T03:00:00Z");
+
+  private final BackupRequirementService service;
+  private final EntityManager entityManager;
+
+  @Autowired
+  BackupRequirementServiceTest(BackupRequirementService service, EntityManager entityManager) {
+    this.service = service;
+    this.entityManager = entityManager;
+  }
+
+  @Test
+  @DisplayName("성공한 백업이 없으면 백업이 필요하다")
+  void requiresFirstBackup() {
+    assertThat(service.isBackupRequired()).isTrue();
+  }
+
+  @ParameterizedTest
+  @EnumSource(ChangeLogType.class)
+  @DisplayName("백업 시작 이후의 등록·수정·삭제 이력을 감지한다")
+  void detectsEachChangeType(ChangeLogType type) {
+    persistCompletedBackup();
+    persistChange(type, BACKUP_STARTED_AT.plusSeconds(1));
+
+    assertThat(service.isBackupRequired()).isTrue();
+  }
+
+  @Test
+  @DisplayName("백업 시작과 정확히 같은 시각의 변경도 감지한다")
+  void includesChangeAtBackupStart() {
+    persistCompletedBackup();
+    persistChange(ChangeLogType.UPDATED, BACKUP_STARTED_AT);
+
+    assertThat(service.isBackupRequired()).isTrue();
+  }
+
+  @Test
+  @DisplayName("백업 시작 이후 변경 이력이 없으면 새 백업이 필요 없다")
+  void ignoresChangesBeforeBackupStart() {
+    persistCompletedBackup();
+    persistChange(ChangeLogType.CREATED, BACKUP_STARTED_AT.minusSeconds(1));
+
+    assertThat(service.isBackupRequired()).isFalse();
+  }
+
+  // 완료 이력의 조회 기준을 고정해 실행 시간과 관계없이 같은 결과를 검증한다.
+  private void persistCompletedBackup() {
+    StoredFile file =
+        new StoredFile(
+            "backup.csv", "text/csv", 0L, "test/backup.csv", StoredFile.Purpose.BACKUP_CSV);
+    entityManager.persist(file);
+
+    Backup backup = Backup.createInProgress("system", BACKUP_STARTED_AT);
+    ReflectionTestUtils.setField(backup, "status", BackupStatus.COMPLETED);
+    ReflectionTestUtils.setField(backup, "endedAt", BACKUP_STARTED_AT.plusSeconds(60));
+    ReflectionTestUtils.setField(backup, "storedFile", file);
+    entityManager.persist(backup);
+  }
+
+  // 변경 시각을 직접 고정해 백업 시작 전·같은 시각·이후를 구분한다.
+  private void persistChange(ChangeLogType type, Instant at) {
+    ChangeLog changeLog = ChangeLog.create(type, "EMP-2026-001", "테스트 직원", null, "192.0.2.10");
+    ReflectionTestUtils.setField(changeLog, "at", at);
+    entityManager.persist(changeLog);
+  }
+}
