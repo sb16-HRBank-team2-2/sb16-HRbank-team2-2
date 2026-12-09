@@ -79,4 +79,9 @@ public class StoredFileServiceImpl implements StoredFileService {
             }
         });
     }
+
+    @Override
+    public void deleteTemporaryFile(String storagePath) throws IOException {
+        fileStorage.delete(storagePath);
+    }
 }

@@ -16,4 +16,5 @@ public interface StoredFileService {
 
     FileDownloadDto download(Long id);
     void delete(Long id);
+    void deleteTemporaryFile(String storagePath) throws IOException;
 }
