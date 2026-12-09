@@ -10,6 +10,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -19,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 
 import com.codeit.hrbank.dto.request.DepartmentCreateRequest;
+import com.codeit.hrbank.dto.request.DepartmentUpdateRequest;
 import com.codeit.hrbank.dto.response.DepartmentDto;
 import com.codeit.hrbank.exception.BusinessException;
 import com.codeit.hrbank.exception.ErrorCode;
@@ -252,8 +255,201 @@ class DepartmentControllerTest {
         verify(departmentService, never()).delete(anyLong());
     }
 
+    @Test
+    @DisplayName("부서를 조회하면 200과 부서 정보, 직원 수로 응답하고 서비스에 id를 전달한다")
+    void getDepartment() throws Exception {
+        // given
+        given(departmentService.find(1L)).willReturn(new DepartmentDto(
+                1L, "개발팀", "백엔드 개발을 담당한다", LocalDate.of(2020, 3, 1), 3L));
+
+        // when
+        ResultActions result = mockMvc.perform(get(URL + "/1"));
+
+        // then
+        result.andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.name").value("개발팀"))
+                .andExpect(jsonPath("$.description").value("백엔드 개발을 담당한다"))
+                .andExpect(jsonPath("$.establishedDate").value("2020-03-01"))
+                .andExpect(jsonPath("$.employeeCount").value(3));
+        verify(departmentService).find(1L);
+    }
+
+    @Test
+    @DisplayName("조회 중 서비스에서 부서 없음 예외가 발생하면 DEPARTMENT_NOT_FOUND의 상태 코드와 메시지로 응답한다")
+    void getDepartmentWithNotFound() throws Exception {
+        // given
+        given(departmentService.find(1L))
+                .willThrow(new BusinessException(ErrorCode.DEPARTMENT_NOT_FOUND));
+
+        // when
+        ResultActions result = mockMvc.perform(get(URL + "/1"));
+
+        // then
+        expectError(result, ErrorCode.DEPARTMENT_NOT_FOUND)
+                .andExpect(jsonPath("$.details").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("조회 시 id가 숫자가 아니면 400 INVALID_TYPE_VALUE로 응답하고 서비스를 호출하지 않는다")
+    void getDepartmentWithInvalidId() throws Exception {
+        // when
+        ResultActions result = mockMvc.perform(get(URL + "/abc"));
+
+        // then
+        expectError(result, ErrorCode.INVALID_TYPE_VALUE)
+                .andExpect(jsonPath("$.details").value("id: abc"));
+        verify(departmentService, never()).find(anyLong());
+    }
+
+    @Test
+    @DisplayName("올바른 수정 요청이면 200과 수정된 부서 정보, 직원 수로 응답하고 id와 요청 값을 서비스에 전달한다")
+    void updateDepartment() throws Exception {
+        // given
+        String body = json("기획팀", "서비스 기획을 담당한다", "2021-07-15");
+        DepartmentUpdateRequest expectedReq = new DepartmentUpdateRequest(
+                "기획팀", "서비스 기획을 담당한다", LocalDate.of(2021, 7, 15));
+        given(departmentService.update(1L, expectedReq)).willReturn(new DepartmentDto(
+                1L, "기획팀", "서비스 기획을 담당한다", LocalDate.of(2021, 7, 15), 3L));
+
+        // when
+        ResultActions result = performPatch("/1", body);
+
+        // then
+        result.andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.name").value("기획팀"))
+                .andExpect(jsonPath("$.description").value("서비스 기획을 담당한다"))
+                .andExpect(jsonPath("$.establishedDate").value("2021-07-15"))
+                .andExpect(jsonPath("$.employeeCount").value(3));
+        verify(departmentService).update(1L, expectedReq);
+    }
+
+    @Test
+    @DisplayName("수정 시 이름이 공백이면 400 INVALID_INPUT_VALUE로 응답하고 서비스를 호출하지 않는다")
+    void updateWithBlankName() throws Exception {
+        // given
+        String body = json(" ", "설명", "2020-03-01");
+
+        // when
+        ResultActions result = performPatch("/1", body);
+
+        // then
+        expectError(result, ErrorCode.INVALID_INPUT_VALUE)
+                .andExpect(jsonPath("$.details").value(startsWith("name: ")));
+        verify(departmentService, never()).update(anyLong(), any());
+    }
+
+    @Test
+    @DisplayName("수정 시 이름이 101자이면 400 INVALID_INPUT_VALUE로 응답하고 서비스를 호출하지 않는다")
+    void updateWithTooLongName() throws Exception {
+        // given
+        String body = json("가".repeat(101), "설명", "2020-03-01");
+
+        // when
+        ResultActions result = performPatch("/1", body);
+
+        // then
+        expectError(result, ErrorCode.INVALID_INPUT_VALUE)
+                .andExpect(jsonPath("$.details").value(startsWith("name: ")));
+        verify(departmentService, never()).update(anyLong(), any());
+    }
+
+    @Test
+    @DisplayName("수정 시 설명이 501자이면 400 INVALID_INPUT_VALUE로 응답하고 서비스를 호출하지 않는다")
+    void updateWithTooLongDescription() throws Exception {
+        // given
+        String body = json("기획팀", "가".repeat(501), "2020-03-01");
+
+        // when
+        ResultActions result = performPatch("/1", body);
+
+        // then
+        expectError(result, ErrorCode.INVALID_INPUT_VALUE)
+                .andExpect(jsonPath("$.details").value(startsWith("description: ")));
+        verify(departmentService, never()).update(anyLong(), any());
+    }
+
+    @Test
+    @DisplayName("수정 시 설립일이 없으면 400 INVALID_INPUT_VALUE로 응답하고 서비스를 호출하지 않는다")
+    void updateWithoutEstablishedDate() throws Exception {
+        // given
+        String body = "{\"name\": \"기획팀\", \"description\": \"설명\"}";
+
+        // when
+        ResultActions result = performPatch("/1", body);
+
+        // then
+        expectError(result, ErrorCode.INVALID_INPUT_VALUE)
+                .andExpect(jsonPath("$.details").value(startsWith("establishedDate: ")));
+        verify(departmentService, never()).update(anyLong(), any());
+    }
+
+    @Test
+    @DisplayName("수정 중 서비스에서 부서 없음 예외가 발생하면 DEPARTMENT_NOT_FOUND의 상태 코드와 메시지로 응답한다")
+    void updateWithNotFound() throws Exception {
+        // given
+        given(departmentService.update(anyLong(), any()))
+                .willThrow(new BusinessException(ErrorCode.DEPARTMENT_NOT_FOUND));
+
+        // when
+        ResultActions result = performPatch("/1", json("기획팀", "설명", "2021-07-15"));
+
+        // then
+        expectError(result, ErrorCode.DEPARTMENT_NOT_FOUND)
+                .andExpect(jsonPath("$.details").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("수정 중 서비스에서 부서 이름 중복 예외가 발생하면 DUPLICATE_DEPARTMENT_NAME의 상태 코드와 메시지로 응답한다")
+    void updateWithDuplicateName() throws Exception {
+        // given
+        given(departmentService.update(anyLong(), any()))
+                .willThrow(new BusinessException(ErrorCode.DUPLICATE_DEPARTMENT_NAME));
+
+        // when
+        ResultActions result = performPatch("/1", json("기획팀", "설명", "2021-07-15"));
+
+        // then
+        expectError(result, ErrorCode.DUPLICATE_DEPARTMENT_NAME)
+                .andExpect(jsonPath("$.details").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("수정 시 id가 숫자가 아니면 400 INVALID_TYPE_VALUE로 응답하고 서비스를 호출하지 않는다")
+    void updateWithInvalidId() throws Exception {
+        // when
+        ResultActions result = performPatch("/abc", json("기획팀", "설명", "2021-07-15"));
+
+        // then
+        expectError(result, ErrorCode.INVALID_TYPE_VALUE)
+                .andExpect(jsonPath("$.details").value("id: abc"));
+        verify(departmentService, never()).update(anyLong(), any());
+    }
+
+    @Test
+    @DisplayName("수정 시 JSON 형식이 잘못되면 400 INVALID_REQUEST_BODY로 응답하고 서비스를 호출하지 않는다")
+    void updateWithMalformedJson() throws Exception {
+        // given
+        String body = "{\"name\": \"기획팀\", ";
+
+        // when
+        ResultActions result = performPatch("/1", body);
+
+        // then
+        expectError(result, ErrorCode.INVALID_REQUEST_BODY)
+                .andExpect(jsonPath("$.details").doesNotExist());
+        verify(departmentService, never()).update(anyLong(), any());
+    }
+
     private ResultActions perform(String body) throws Exception {
         return mockMvc.perform(post(URL)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
+    }
+
+    private ResultActions performPatch(String path, String body) throws Exception {
+        return mockMvc.perform(patch(URL + path)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body));
     }

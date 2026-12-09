@@ -67,6 +67,11 @@ public class Backup {
         worker, startedAt, Objects.requireNonNull(endedAt, "endedAt"), BackupStatus.SKIPPED);
   }
 
+  // 다음 백업에서 직원 변경 이력을 확인할 기준 시각을 제공한다.
+  public Instant getStartedAt() {
+    return startedAt;
+  }
+
   // 백업 작업이 끝나면 이 ID로 같은 이력의 성공 또는 실패 상태를 갱신한다.
   public Long getId() {
     return id;
