@@ -1,7 +1,11 @@
 package com.codeit.hrbank.service.basic;
 
+import com.codeit.hrbank.dto.response.ChangeLogDetailDto;
 import com.codeit.hrbank.entity.ChangeLog;
 import com.codeit.hrbank.entity.type.ChangeLogType;
+import com.codeit.hrbank.exception.BusinessException;
+import com.codeit.hrbank.exception.ErrorCode;
+import com.codeit.hrbank.mapper.ChangeLogMapper;
 import com.codeit.hrbank.repository.ChangeLogRepository;
 import com.codeit.hrbank.service.ChangeLogService;
 import com.codeit.hrbank.util.EmployeeDiffCalculator;
@@ -21,6 +25,7 @@ import lombok.RequiredArgsConstructor;
 public class BasicChangeLogService implements ChangeLogService {
 
     private final ChangeLogRepository changeLogRepository;
+    private final ChangeLogMapper changeLogMapper;
 
     @Override
     @Transactional
@@ -42,5 +47,12 @@ public class BasicChangeLogService implements ChangeLogService {
                 type, target.employeeNumber(), target.name(), memo, ipAddress);
         diffs.forEach(diff -> changeLog.addDiff(diff.propertyName(), diff.before(), diff.after()));
         changeLogRepository.save(changeLog);
+    }
+
+    @Override
+    public ChangeLogDetailDto findDetail(Long id) {
+        ChangeLog changeLog = changeLogRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.CHANGE_LOG_NOT_FOUND));
+        return changeLogMapper.toDetailDto(changeLog);
     }
 }
