@@ -72,18 +72,24 @@ public class ChangeLogRepositoryImpl implements ChangeLogRepositoryCustom {
     /**
      * 이전 페이지의 마지막 항목(정렬 필드 값 = cursor, id = idAfter) 다음부터 조회하는 조건.
      * 정렬 필드 값이 같은 항목이 페이지 경계에서 빠지거나 겹치지 않도록 id를 보조 키로 함께 비교한다.
-     * cursor 없이 idAfter만 오면, 해당 이력의 정렬 필드 값을 조회해 cursor로 사용한다.
+     * - cursor + idAfter: 그대로 사용한다.
+     * - idAfter만: 해당 이력의 정렬 필드 값을 조회해 cursor로 사용한다.
+     * - cursor만: 동률 이력이 누락될 수 있으므로 거부한다.
      */
     private BooleanExpression cursorCondition(ChangeLogSearchRequest condition,
             SortField sortField, boolean ascending) {
-        String cursor = condition.cursor();
         Long idAfter = condition.idAfter();
-        boolean hasCursor = StringUtils.hasText(cursor);
+        boolean hasCursor = condition.hasCursor();
 
         if (!hasCursor && idAfter == null) {
             return null;
         }
+        if (idAfter == null) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT_VALUE,
+                    "cursor는 idAfter와 함께 전달해야 합니다.");
+        }
 
+        String cursor = condition.cursor();
         return switch (sortField) {
             case AT -> afterCursor(changeLog.at,
                     hasCursor ? parseInstantCursor(cursor) : sortValueOf(changeLog.at, idAfter),
@@ -95,11 +101,8 @@ public class ChangeLogRepositoryImpl implements ChangeLogRepositoryCustom {
     }
 
     private <T extends Comparable<?>> BooleanExpression afterCursor(
-            ComparableExpression<T> path, T cursorValue, Long idAfter, boolean ascending) {
+            ComparableExpression<T> path, T cursorValue, long idAfter, boolean ascending) {
         BooleanExpression beyond = ascending ? path.gt(cursorValue) : path.lt(cursorValue);
-        if (idAfter == null) {
-            return beyond;
-        }
         BooleanExpression sameValueNextId = path.eq(cursorValue)
                 .and(ascending ? changeLog.id.gt(idAfter) : changeLog.id.lt(idAfter));
         return beyond.or(sameValueNextId);
