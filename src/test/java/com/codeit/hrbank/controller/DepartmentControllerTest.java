@@ -3,6 +3,7 @@ package com.codeit.hrbank.controller;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
@@ -19,9 +20,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.util.List;
 
 import com.codeit.hrbank.dto.request.DepartmentCreateRequest;
 import com.codeit.hrbank.dto.request.DepartmentUpdateRequest;
+import com.codeit.hrbank.dto.response.CursorPageResponse;
 import com.codeit.hrbank.dto.response.DepartmentDto;
 import com.codeit.hrbank.exception.BusinessException;
 import com.codeit.hrbank.exception.ErrorCode;
@@ -440,6 +443,98 @@ class DepartmentControllerTest {
         expectError(result, ErrorCode.INVALID_REQUEST_BODY)
                 .andExpect(jsonPath("$.details").doesNotExist());
         verify(departmentService, never()).update(anyLong(), any());
+    }
+
+    @Test
+    @DisplayName("목록 조회 시 파라미터가 없으면 기본값으로 서비스를 호출하고 200과 커서 페이지 응답을 준다")
+    void searchWithDefaults() throws Exception {
+        // given
+        CursorPageResponse<DepartmentDto> page = new CursorPageResponse<>(
+                List.of(new DepartmentDto(1L, "개발팀", "백엔드 개발을 담당한다", LocalDate.of(2020, 3, 1), 3L)),
+                "2020-03-01", 1L, 1, 5L, true);
+        given(departmentService.search(null, null, null, 10, "establishedDate", "asc"))
+                .willReturn(page);
+
+        // when
+        ResultActions result = mockMvc.perform(get(URL));
+
+        // then
+        result.andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].id").value(1))
+                .andExpect(jsonPath("$.content[0].name").value("개발팀"))
+                .andExpect(jsonPath("$.content[0].description").value("백엔드 개발을 담당한다"))
+                .andExpect(jsonPath("$.content[0].establishedDate").value("2020-03-01"))
+                .andExpect(jsonPath("$.content[0].employeeCount").value(3))
+                .andExpect(jsonPath("$.nextCursor").value("2020-03-01"))
+                .andExpect(jsonPath("$.nextIdAfter").value(1))
+                .andExpect(jsonPath("$.size").value(1))
+                .andExpect(jsonPath("$.totalElements").value(5))
+                .andExpect(jsonPath("$.hasNext").value(true));
+        verify(departmentService).search(null, null, null, 10, "establishedDate", "asc");
+    }
+
+    @Test
+    @DisplayName("목록 조회 시 전달한 파라미터를 그대로 서비스에 넘긴다")
+    void searchWithAllParams() throws Exception {
+        // given
+        given(departmentService.search("개발", 3L, "기획팀", 20, "name", "desc"))
+                .willReturn(new CursorPageResponse<>(List.of(), null, null, 0, 0L, false));
+
+        // when
+        ResultActions result = mockMvc.perform(get(URL)
+                .param("nameOrDescription", "개발")
+                .param("idAfter", "3")
+                .param("cursor", "기획팀")
+                .param("size", "20")
+                .param("sortField", "name")
+                .param("sortDirection", "desc"));
+
+        // then
+        result.andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(0))
+                .andExpect(jsonPath("$.nextCursor").doesNotExist())
+                .andExpect(jsonPath("$.nextIdAfter").doesNotExist())
+                .andExpect(jsonPath("$.size").value(0))
+                .andExpect(jsonPath("$.totalElements").value(0))
+                .andExpect(jsonPath("$.hasNext").value(false));
+        verify(departmentService).search("개발", 3L, "기획팀", 20, "name", "desc");
+    }
+
+    @Test
+    @DisplayName("목록 조회 시 size가 0이면 400 INVALID_INPUT_VALUE로 응답하고 서비스를 호출하지 않는다")
+    void searchWithSizeZero() throws Exception {
+        // when
+        ResultActions result = mockMvc.perform(get(URL).param("size", "0"));
+
+        // then
+        expectError(result, ErrorCode.INVALID_INPUT_VALUE)
+                .andExpect(jsonPath("$.details").value(startsWith("size: ")));
+        verify(departmentService, never()).search(any(), any(), any(), anyInt(), any(), any());
+    }
+
+    @Test
+    @DisplayName("목록 조회 시 size가 101이면 400 INVALID_INPUT_VALUE로 응답하고 서비스를 호출하지 않는다")
+    void searchWithSizeOverMax() throws Exception {
+        // when
+        ResultActions result = mockMvc.perform(get(URL).param("size", "101"));
+
+        // then
+        expectError(result, ErrorCode.INVALID_INPUT_VALUE)
+                .andExpect(jsonPath("$.details").value(startsWith("size: ")));
+        verify(departmentService, never()).search(any(), any(), any(), anyInt(), any(), any());
+    }
+
+    @Test
+    @DisplayName("목록 조회 시 idAfter가 숫자가 아니면 400 INVALID_TYPE_VALUE로 응답하고 서비스를 호출하지 않는다")
+    void searchWithInvalidIdAfter() throws Exception {
+        // when
+        ResultActions result = mockMvc.perform(get(URL).param("idAfter", "abc"));
+
+        // then
+        expectError(result, ErrorCode.INVALID_TYPE_VALUE)
+                .andExpect(jsonPath("$.details").value("idAfter: abc"));
+        verify(departmentService, never()).search(any(), any(), any(), anyInt(), any(), any());
     }
 
     private ResultActions perform(String body) throws Exception {
