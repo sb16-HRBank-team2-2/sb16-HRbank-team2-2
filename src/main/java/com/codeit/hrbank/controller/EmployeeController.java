@@ -30,7 +30,7 @@ public class EmployeeController {
             @RequestPart (value = "profile", required = false) MultipartFile profile,
             HttpServletRequest httpRequest
     ) {
-        String ipAddress = ClientIpExtractor.extract(httpRequest);
+        String ipAddress = httpRequest.getRemoteAddr();
         EmployeeDto response = employeeService.create(request,profile,ipAddress);
         return ResponseEntity.ok(response);
     }
