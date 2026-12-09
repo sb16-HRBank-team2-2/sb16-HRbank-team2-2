@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -13,6 +14,7 @@ import java.time.LocalDate;
 import java.util.Optional;
 
 import com.codeit.hrbank.dto.request.DepartmentCreateRequest;
+import com.codeit.hrbank.dto.request.DepartmentUpdateRequest;
 import com.codeit.hrbank.dto.response.DepartmentDto;
 import com.codeit.hrbank.entity.Department;
 import com.codeit.hrbank.exception.BusinessException;
@@ -20,7 +22,7 @@ import com.codeit.hrbank.exception.ErrorCode;
 import com.codeit.hrbank.mapper.DepartmentMapperImpl;
 import com.codeit.hrbank.repository.DepartmentRepository;
 import com.codeit.hrbank.repository.EmployeeRepository;
-import com.codeit.hrbank.service.basic.DepartmentServiceImpl;
+import com.codeit.hrbank.service.basic.BasicDepartmentService;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -45,11 +47,11 @@ class DepartmentServiceImplTest {
     @Mock
     private EmployeeRepository employeeRepository;
 
-    private DepartmentServiceImpl departmentService;
+    private BasicDepartmentService departmentService;
 
     @BeforeEach
     void setUp() {
-        departmentService = new DepartmentServiceImpl(
+        departmentService = new BasicDepartmentService(
                 departmentRepository, employeeRepository, new DepartmentMapperImpl());
     }
 
@@ -173,6 +175,99 @@ class DepartmentServiceImplTest {
                 .isInstanceOf(BusinessException.class)
                 .extracting(ex -> ((BusinessException) ex).getErrorCode())
                 .isEqualTo(ErrorCode.DEPARTMENT_NOT_FOUND);
+        verify(employeeRepository, never()).countByDepartmentId(anyLong());
+    }
+
+    @Test
+    @DisplayName("부서가 존재하고 이름이 중복되지 않으면 요청 값으로 부서를 수정하고 직원 수를 담은 DTO를 반환한다")
+    void update() {
+        // given
+        Long id = 1L;
+        Department department = new Department("개발팀", "백엔드 개발을 담당한다", LocalDate.of(2020, 3, 1));
+        ReflectionTestUtils.setField(department, "id", id);
+        DepartmentUpdateRequest req = new DepartmentUpdateRequest(
+                "기획팀", "서비스 기획을 담당한다", LocalDate.of(2021, 7, 15));
+        given(departmentRepository.findById(id)).willReturn(Optional.of(department));
+        given(departmentRepository.existsByNameAndIdNot("기획팀", id)).willReturn(false);
+        given(employeeRepository.countByDepartmentId(id)).willReturn(3L);
+
+        // when
+        DepartmentDto result = departmentService.update(id, req);
+
+        // then
+        assertThat(result).isEqualTo(new DepartmentDto(
+                1L, "기획팀", "서비스 기획을 담당한다", LocalDate.of(2021, 7, 15), 3L));
+        assertThat(department.getName()).isEqualTo("기획팀");
+        assertThat(department.getDescription()).isEqualTo("서비스 기획을 담당한다");
+        assertThat(department.getEstablishedDate()).isEqualTo(LocalDate.of(2021, 7, 15));
+        verify(departmentRepository, times(1)).save(department);
+    }
+
+    @Test
+    @DisplayName("이름을 그대로 두고 수정하면 자기 자신은 중복 검사에서 제외되어 수정에 성공한다")
+    void updateWithSameName() {
+        // given
+        Long id = 1L;
+        Department department = new Department("개발팀", "백엔드 개발을 담당한다", LocalDate.of(2020, 3, 1));
+        ReflectionTestUtils.setField(department, "id", id);
+        DepartmentUpdateRequest req = new DepartmentUpdateRequest(
+                "개발팀", "프론트엔드 개발도 담당한다", LocalDate.of(2020, 3, 1));
+        given(departmentRepository.findById(id)).willReturn(Optional.of(department));
+        given(departmentRepository.existsByNameAndIdNot("개발팀", id)).willReturn(false);
+        given(employeeRepository.countByDepartmentId(id)).willReturn(0L);
+
+        // when
+        DepartmentDto result = departmentService.update(id, req);
+
+        // then
+        assertThat(result).isEqualTo(new DepartmentDto(
+                1L, "개발팀", "프론트엔드 개발도 담당한다", LocalDate.of(2020, 3, 1), 0L));
+        assertThat(department.getDescription()).isEqualTo("프론트엔드 개발도 담당한다");
+        verify(departmentRepository, times(1)).existsByNameAndIdNot("개발팀", 1L);
+        verify(departmentRepository, never()).existsByName(anyString());
+        verify(departmentRepository, times(1)).save(department);
+    }
+
+    @Test
+    @DisplayName("수정할 부서가 없으면 DEPARTMENT_NOT_FOUND 예외가 발생하고 중복 검사, 저장, 직원 수 조회를 하지 않는다")
+    void updateWithNotFound() {
+        // given
+        Long id = 1L;
+        DepartmentUpdateRequest req = new DepartmentUpdateRequest(
+                "기획팀", "서비스 기획을 담당한다", LocalDate.of(2021, 7, 15));
+        given(departmentRepository.findById(id)).willReturn(Optional.empty());
+
+        // when & then
+        assertThatThrownBy(() -> departmentService.update(id, req))
+                .isInstanceOf(BusinessException.class)
+                .extracting(ex -> ((BusinessException) ex).getErrorCode())
+                .isEqualTo(ErrorCode.DEPARTMENT_NOT_FOUND);
+        verify(departmentRepository, never()).existsByNameAndIdNot(anyString(), anyLong());
+        verify(departmentRepository, never()).save(any(Department.class));
+        verify(employeeRepository, never()).countByDepartmentId(anyLong());
+    }
+
+    @Test
+    @DisplayName("다른 부서가 같은 이름을 쓰고 있으면 DUPLICATE_DEPARTMENT_NAME 예외가 발생하고 부서를 바꾸지 않는다")
+    void updateWithDuplicateName() {
+        // given
+        Long id = 1L;
+        Department department = new Department("개발팀", "백엔드 개발을 담당한다", LocalDate.of(2020, 3, 1));
+        ReflectionTestUtils.setField(department, "id", id);
+        DepartmentUpdateRequest req = new DepartmentUpdateRequest(
+                "기획팀", "서비스 기획을 담당한다", LocalDate.of(2021, 7, 15));
+        given(departmentRepository.findById(id)).willReturn(Optional.of(department));
+        given(departmentRepository.existsByNameAndIdNot("기획팀", id)).willReturn(true);
+
+        // when & then
+        assertThatThrownBy(() -> departmentService.update(id, req))
+                .isInstanceOf(BusinessException.class)
+                .extracting(ex -> ((BusinessException) ex).getErrorCode())
+                .isEqualTo(ErrorCode.DUPLICATE_DEPARTMENT_NAME);
+        assertThat(department.getName()).isEqualTo("개발팀");
+        assertThat(department.getDescription()).isEqualTo("백엔드 개발을 담당한다");
+        assertThat(department.getEstablishedDate()).isEqualTo(LocalDate.of(2020, 3, 1));
+        verify(departmentRepository, never()).save(any(Department.class));
         verify(employeeRepository, never()).countByDepartmentId(anyLong());
     }
 }
