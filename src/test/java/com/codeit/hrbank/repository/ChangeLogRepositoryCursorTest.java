@@ -68,8 +68,12 @@ class ChangeLogRepositoryCursorTest {
                 idAfter, cursor, size, sortField, sortDirection);
     }
 
-    /** 서비스와 같은 규칙으로 다음 커서를 계산하며 마지막 페이지까지 조회한다. */
-    private List<Long> pageThrough(String sortField, String sortDirection, int size) {
+    /**
+     * 마지막 페이지까지 조회한다.
+     * withCursor가 true면 cursor와 idAfter를 함께, false면 idAfter만 다음 요청에 보낸다.
+     */
+    private List<Long> pageThrough(String sortField, String sortDirection, int size,
+            boolean withCursor) {
         List<Long> ids = new ArrayList<>();
         String cursor = null;
         Long idAfter = null;
@@ -83,7 +87,9 @@ class ChangeLogRepositoryCursorTest {
                 return ids;
             }
             ChangeLog last = page.get(page.size() - 1);
-            cursor = "at".equals(sortField) ? last.getAt().toString() : last.getIpAddress();
+            if (withCursor) {
+                cursor = "at".equals(sortField) ? last.getAt().toString() : last.getIpAddress();
+            }
             idAfter = last.getId();
         }
         throw new AssertionError("페이지가 끝나지 않습니다.");
@@ -101,25 +107,41 @@ class ChangeLogRepositoryCursorTest {
     @Test
     @DisplayName("시각 내림차순으로 끝까지 넘기면 같은 시각의 이력도 누락·중복 없이 조회된다")
     void pageThroughAtDesc() {
-        assertThat(pageThrough("at", "desc", 2)).containsExactly(r6, r5, r4, r3, r2, r1);
+        assertThat(pageThrough("at", "desc", 2, true)).containsExactly(r6, r5, r4, r3, r2, r1);
     }
 
     @Test
     @DisplayName("시각 오름차순으로 끝까지 넘기면 같은 시각은 id 오름차순으로 조회된다")
     void pageThroughAtAsc() {
-        assertThat(pageThrough("at", "asc", 2)).containsExactly(r1, r2, r3, r4, r5, r6);
+        assertThat(pageThrough("at", "asc", 2, true)).containsExactly(r1, r2, r3, r4, r5, r6);
     }
 
     @Test
     @DisplayName("IP 오름차순으로 끝까지 넘기면 같은 IP의 이력도 누락·중복 없이 조회된다")
     void pageThroughIpAsc() {
-        assertThat(pageThrough("ipAddress", "asc", 2)).containsExactly(r2, r5, r1, r4, r3, r6);
+        assertThat(pageThrough("ipAddress", "asc", 2, true))
+                .containsExactly(r2, r5, r1, r4, r3, r6);
     }
 
     @Test
     @DisplayName("IP 내림차순으로 끝까지 넘기면 같은 IP는 id 내림차순으로 조회된다")
     void pageThroughIpDesc() {
-        assertThat(pageThrough("ipAddress", "desc", 4)).containsExactly(r6, r3, r4, r1, r5, r2);
+        assertThat(pageThrough("ipAddress", "desc", 4, true))
+                .containsExactly(r6, r3, r4, r1, r5, r2);
+    }
+
+    @Test
+    @DisplayName("cursor 없이 idAfter만 보내도 IP 정렬에서 누락·중복 없이 조회된다")
+    void pageThroughIpAscWithIdAfterOnly() {
+        assertThat(pageThrough("ipAddress", "asc", 2, false))
+                .containsExactly(r2, r5, r1, r4, r3, r6);
+    }
+
+    @Test
+    @DisplayName("cursor 없이 idAfter만 보내도 시각 정렬에서 누락·중복 없이 조회된다")
+    void pageThroughAtDescWithIdAfterOnly() {
+        assertThat(pageThrough("at", "desc", 2, false))
+                .containsExactly(r6, r5, r4, r3, r2, r1);
     }
 
     @Test
@@ -127,6 +149,16 @@ class ChangeLogRepositoryCursorTest {
     void invalidAtCursor() {
         assertThatThrownBy(() -> changeLogRepository.searchByCursor(
                 request("at", "desc", 2, "not-a-time", 1L)))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.INVALID_CURSOR);
+    }
+
+    @Test
+    @DisplayName("cursor 없이 존재하지 않는 idAfter를 보내면 INVALID_CURSOR 예외가 발생한다")
+    void unknownIdAfter() {
+        assertThatThrownBy(() -> changeLogRepository.searchByCursor(
+                request("ipAddress", "asc", 2, null, 999_999L)))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.INVALID_CURSOR);
