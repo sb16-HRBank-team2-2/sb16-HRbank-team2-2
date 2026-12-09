@@ -1,5 +1,6 @@
 package com.codeit.hrbank.service;
 
+import com.codeit.hrbank.dto.response.ChangeLogDetailDto;
 import com.codeit.hrbank.entity.type.ChangeLogType;
 import com.codeit.hrbank.util.EmployeeDiffCalculator.Snapshot;
 
@@ -15,4 +16,12 @@ public interface ChangeLogService {
      * @param ipAddress 요청자 IP
      */
     void record(ChangeLogType type, Snapshot before, Snapshot after, String memo, String ipAddress);
+
+    /**
+     * 이력 한 건과 변경 상세 내용(diffs)을 조회한다.
+     *
+     * @param id 이력 ID
+     * @return 이력 상세
+     */
+    ChangeLogDetailDto findDetail(Long id);
 }
