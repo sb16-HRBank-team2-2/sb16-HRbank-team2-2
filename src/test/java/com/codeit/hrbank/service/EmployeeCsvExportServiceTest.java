@@ -10,7 +10,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.UUID;
+import java.util.Locale;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -51,7 +51,7 @@ class EmployeeCsvExportServiceTest {
   @DisplayName("한글 직원명과 부서명을 UTF-8로 보존하고 헤더 순서대로 출력한다")
   void writesEmployeeDataInUtf8() throws IOException {
     Department department = saveDepartment();
-    UUID employeeNumber = saveEmployee(department, 1, "김하늘");
+    String employeeNumber = saveEmployee(department, 1, "김하늘");
     flushAndClear();
 
     ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -110,10 +110,10 @@ class EmployeeCsvExportServiceTest {
   }
 
   // 직원 Entity에 테스트용 생성자를 추가하지 않고 필요한 저장 데이터를 구성한다.
-  private UUID saveEmployee(Department department, int index, String name) {
-    UUID employeeNumber = new UUID(0L, index);
+  private String saveEmployee(Department department, int index, String name) {
+    String employeeNumber = String.format(Locale.ROOT, "EMP-2026-%03d", index);
     Employee employee = new Employee();
-    ReflectionTestUtils.setField(employee, "employee_number", employeeNumber);
+    ReflectionTestUtils.setField(employee, "employeeNumber", employeeNumber);
     ReflectionTestUtils.setField(employee, "name", name);
     ReflectionTestUtils.setField(employee, "email", "employee" + index + "@example.com");
     ReflectionTestUtils.setField(employee, "department", department);
