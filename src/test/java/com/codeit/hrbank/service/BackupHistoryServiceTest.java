@@ -102,28 +102,42 @@ class BackupHistoryServiceTest {
     }
 
     @Test
-    @DisplayName("진행 중인 백업을 완료하고 같은 이력에 CSV와 종료 시각을 저장한다")
+    @DisplayName("바깥 트랜잭션 없이 백업을 완료해도 CSV와 종료 시각이 저장된다")
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void completesExistingBackupWithStoredCsv() {
         Instant startedAt = Instant.parse("2026-12-09T03:00:00Z");
         Instant endedAt = startedAt.plusSeconds(1);
-        Backup backup = Backup.createInProgress("system", startedAt);
-        entityManager.persist(backup);
-        StoredFile csv = persistCsv();
-        Long backupId = backup.getId();
-        Long fileId = csv.getId();
 
-        BackupDto result = backupHistoryService.completeBackup(backupId, fileId, endedAt);
+        // 준비 데이터를 먼저 커밋해 서비스 호출이 테스트 트랜잭션에 합류하지 않게 한다.
+        CompletionFixture fixture = transactionTemplate.execute(transaction -> {
+            Backup backup = Backup.createInProgress("system", startedAt);
+            entityManager.persist(backup);
+            return new CompletionFixture(backup.getId(), persistCsv().getId());
+        });
 
-        assertThat(result).isEqualTo(
-                new BackupDto(backupId, "system", startedAt, endedAt, BackupStatus.COMPLETED, fileId));
+        Long backupId = fixture.backupId();
+        Long fileId = fixture.fileId();
+        try {
+            BackupDto result = backupHistoryService.completeBackup(backupId, fileId, endedAt);
+            assertThat(result).isEqualTo(new BackupDto(
+                    backupId, "system", startedAt, endedAt, BackupStatus.COMPLETED, fileId));
 
-        // 영속성 컨텍스트를 비워 완료 상태와 파일 연결을 DB에서 다시 읽는다.
-        entityManager.flush();
-        entityManager.clear();
-        Backup saved = entityManager.find(Backup.class, backupId);
-        assertThat(saved.getStatus()).isEqualTo(BackupStatus.COMPLETED);
-        assertThat(saved.getEndedAt()).isEqualTo(endedAt);
-        assertThat(saved.getStoredFile().getId()).isEqualTo(fileId);
+            // 서비스 호출이 끝난 뒤 새 트랜잭션에서 실제 커밋된 결과를 확인한다.
+            transactionTemplate.executeWithoutResult(transaction -> {
+                Backup saved = entityManager.find(Backup.class, backupId);
+                assertThat(saved).isNotNull();
+                assertThat(saved.getStatus()).isEqualTo(BackupStatus.COMPLETED);
+                assertThat(saved.getEndedAt()).isEqualTo(endedAt);
+                assertThat(saved.getStoredFile().getId()).isEqualTo(fileId);
+            });
+        } finally {
+            // 커밋한 테스트 데이터는 FK 참조 순서에 맞춰 이력부터 삭제한다.
+            transactionTemplate.executeWithoutResult(transaction -> {
+                entityManager.remove(entityManager.getReference(Backup.class, backupId));
+                entityManager.flush();
+                entityManager.remove(entityManager.getReference(StoredFile.class, fileId));
+            });
+        }
     }
 
     @Test
@@ -145,4 +159,6 @@ class BackupHistoryServiceTest {
         entityManager.persist(csv);
         return csv;
     }
+
+    private record CompletionFixture(Long backupId, Long fileId) {}
 }
