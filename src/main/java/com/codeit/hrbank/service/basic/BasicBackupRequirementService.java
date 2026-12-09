@@ -1,8 +1,9 @@
-package com.codeit.hrbank.service;
+package com.codeit.hrbank.service.basic;
 
 import com.codeit.hrbank.entity.type.BackupStatus;
 import com.codeit.hrbank.repository.BackupRepository;
 import com.codeit.hrbank.repository.ChangeLogRepository;
+import com.codeit.hrbank.service.BackupRequirementService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -10,7 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class BackupRequirementServiceImpl implements BackupRequirementService {
+public class BasicBackupRequirementService implements BackupRequirementService {
 
   private final BackupRepository backupRepository;
   private final ChangeLogRepository changeLogRepository;

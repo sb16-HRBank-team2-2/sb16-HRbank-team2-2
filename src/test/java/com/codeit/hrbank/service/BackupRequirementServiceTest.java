@@ -7,6 +7,7 @@ import com.codeit.hrbank.entity.ChangeLog;
 import com.codeit.hrbank.entity.StoredFile;
 import com.codeit.hrbank.entity.type.BackupStatus;
 import com.codeit.hrbank.entity.type.ChangeLogType;
+import com.codeit.hrbank.service.basic.BasicBackupRequirementService;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import org.junit.jupiter.api.DisplayName;
@@ -21,7 +22,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 // 실제 JPA 조회를 사용해 최신 성공 이력과 변경 시각의 비교 기준을 검증한다.
 @DataJpaTest(
     properties = {"spring.jpa.hibernate.ddl-auto=create-drop", "spring.sql.init.mode=never"})
-@Import(BackupRequirementServiceImpl.class)
+@Import(BasicBackupRequirementService.class)
 class BackupRequirementServiceTest {
 
   private static final Instant BACKUP_STARTED_AT = Instant.parse("2026-12-09T03:00:00Z");

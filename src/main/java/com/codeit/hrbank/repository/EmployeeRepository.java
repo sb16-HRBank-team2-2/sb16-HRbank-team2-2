@@ -29,7 +29,7 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
   // 마지막으로 내보낸 직원 ID 다음부터 조회해 페이지 사이의 중복을 피한다.
   // CSV에 필요한 값만 조회하고 부서명도 같은 쿼리에서 가져온다.
   @Query("""
-      select e.id as id, e.employee_number as employeeNumber, e.name as name,
+      select e.id as id, e.employeeNumber as employeeNumber, e.name as name,
           e.email as email, d.name as departmentName, e.position as position,
           e.hire_date as hireDate, e.status as status
       from Employee e
@@ -39,12 +39,12 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
       """)
   List<EmployeeCsvRow> findCsvRowsAfter(@Param("lastId") long lastId, Pageable pageable);
 
-  // 사번은 CSV에서 문자열로 출력하므로 현재 UUID 타입에 출력 코드가 의존하지 않는다.
+  // CSV에 필요한 컬럼만 조회해 직원 엔티티 전체를 로딩하지 않는다.
   interface EmployeeCsvRow {
 
     Long getId();
 
-    Object getEmployeeNumber();
+    String getEmployeeNumber();
 
     String getName();
 

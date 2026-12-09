@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.codeit.hrbank.entity.type.BackupStatus;
 import com.codeit.hrbank.repository.BackupRepository;
+import com.codeit.hrbank.service.basic.BasicBackupHistoryService;
 import java.time.Instant;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -18,7 +19,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 // JPA 테스트에 저장 서비스를 추가해 실제 Spring 트랜잭션을 검증한다.
 @DataJpaTest(properties = {"spring.jpa.hibernate.ddl-auto=create-drop", "spring.sql.init.mode=never"})
-@Import(BackupHistoryServiceImpl.class)
+@Import(BasicBackupHistoryService.class)
 class BackupHistoryServiceTest {
 
     private final BackupHistoryService backupHistoryService;
