@@ -216,6 +216,44 @@ class BackupHistoryServiceTest {
         }
     }
 
+    // 바깥 작업이 롤백돼도 실패 상태와 로그 파일 연결은 커밋돼 있어야 한다.
+    @Test
+    @DisplayName("바깥 트랜잭션이 롤백돼도 실패 이력과 로그 파일 연결이 유지된다")
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void commitsFailedHistoryWithLogIndependently() {
+        Instant startedAt = Instant.parse("2026-12-09T03:00:00Z");
+        Instant endedAt = startedAt.plusSeconds(5);
+        CompletionFixture fixture = transactionTemplate.execute(transaction -> {
+            Backup backup = Backup.createInProgress("system", startedAt);
+            entityManager.persist(backup);
+            StoredFile log = new StoredFile(
+                    "backup.log", "text/plain", 20L, "test/failure.log", StoredFile.Purpose.BACKUP_LOG);
+            entityManager.persist(log);
+            return new CompletionFixture(backup.getId(), log.getId());
+        });
+
+        try {
+            transactionTemplate.executeWithoutResult(transaction -> {
+                backupHistoryService.failBackup(fixture.backupId(), fixture.fileId(), endedAt);
+                transaction.setRollbackOnly();
+            });
+
+            // 새 트랜잭션에서 실패 결과가 실제로 저장됐는지 확인한다.
+            transactionTemplate.executeWithoutResult(transaction -> {
+                Backup saved = entityManager.find(Backup.class, fixture.backupId());
+                assertThat(saved.getStatus()).isEqualTo(BackupStatus.FAILED);
+                assertThat(saved.getEndedAt()).isEqualTo(endedAt);
+                assertThat(saved.getStoredFile().getId()).isEqualTo(fixture.fileId());
+            });
+        } finally {
+            transactionTemplate.executeWithoutResult(transaction -> {
+                entityManager.remove(entityManager.getReference(Backup.class, fixture.backupId()));
+                entityManager.flush();
+                entityManager.remove(entityManager.getReference(StoredFile.class, fixture.fileId()));
+            });
+        }
+    }
+
     private static void await(CountDownLatch signal) {
         try {
             assertThat(signal.await(10, TimeUnit.SECONDS)).isTrue();
@@ -240,4 +278,70 @@ class BackupHistoryServiceTest {
     private record CompletionFixture(Long backupId, Long fileId) {}
 
     private record ConcurrentCompletionFixture(Long backupId, Long firstFileId, Long secondFileId) {}
+
+    // 로그 파일 ID가 없어도 서비스가 실패 상태와 종료 시각을 실제 DB에 커밋하는지 확인한다.
+    @Test
+    @DisplayName("로그 파일 없이도 실패 상태와 종료 시각을 저장한다")
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void savesFailedHistoryWithoutLogFile() {
+        Instant startedAt = Instant.parse("2026-12-09T03:00:00Z");
+        Instant endedAt = startedAt.plusSeconds(5);
+        Long backupId = backupHistoryService.createInProgress("system", startedAt);
+
+        try {
+            backupHistoryService.failBackup(backupId, null, endedAt);
+
+            // 서비스 호출이 끝난 뒤 새 트랜잭션에서 커밋된 값을 조회한다.
+            transactionTemplate.executeWithoutResult(transaction -> {
+                Backup saved = entityManager.find(Backup.class, backupId);
+                assertThat(saved.getStatus()).isEqualTo(BackupStatus.FAILED);
+                assertThat(saved.getEndedAt()).isEqualTo(endedAt);
+                assertThat(saved.getStoredFile()).isNull();
+            });
+        } finally {
+            backupRepository.deleteById(backupId);
+        }
+    }
+
+    // 완료를 먼저 커밋한 뒤 실패 처리를 호출해 기존 상태와 CSV 연결이 유지되는지 확인한다.
+    @Test
+    @DisplayName("이미 완료된 백업의 상태와 CSV 연결은 실패 처리로 변경되지 않는다")
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void preservesCompletedHistoryWhenFailureIsRequested() {
+        Instant startedAt = Instant.parse("2026-12-09T03:00:00Z");
+        Instant completedAt = startedAt.plusSeconds(5);
+
+        // 완료 서비스가 조회할 수 있도록 진행 이력과 CSV 메타데이터를 먼저 커밋한다.
+        CompletionFixture fixture = transactionTemplate.execute(transaction -> {
+            Backup backup = Backup.createInProgress("system", startedAt);
+            entityManager.persist(backup);
+            return new CompletionFixture(backup.getId(), persistCsv().getId());
+        });
+
+        Long backupId = fixture.backupId();
+        Long fileId = fixture.fileId();
+
+        try {
+            backupHistoryService.completeBackup(backupId, fileId, completedAt);
+
+            assertThatThrownBy(
+                    () -> backupHistoryService.failBackup(backupId, null, completedAt.plusSeconds(1)))
+                    .isInstanceOf(IllegalStateException.class);
+
+            // 실패 요청이 롤백된 뒤에도 먼저 커밋한 완료 정보가 그대로 남는지 확인한다.
+            transactionTemplate.executeWithoutResult(transaction -> {
+                Backup saved = entityManager.find(Backup.class, backupId);
+                assertThat(saved.getStatus()).isEqualTo(BackupStatus.COMPLETED);
+                assertThat(saved.getEndedAt()).isEqualTo(completedAt);
+                assertThat(saved.getStoredFile().getId()).isEqualTo(fileId);
+            });
+        } finally {
+            // FK를 참조하는 백업 이력을 먼저 삭제한 뒤 CSV 메타데이터를 정리한다.
+            transactionTemplate.executeWithoutResult(transaction -> {
+                entityManager.remove(entityManager.getReference(Backup.class, backupId));
+                entityManager.flush();
+                entityManager.remove(entityManager.getReference(StoredFile.class, fileId));
+            });
+        }
+    }
 }
