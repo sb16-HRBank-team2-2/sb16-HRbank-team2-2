@@ -1,5 +1,7 @@
 package com.codeit.hrbank.service;
 
+import com.codeit.hrbank.dto.response.BackupDto;
+
 import java.time.Instant;
 
 public interface BackupHistoryService {
@@ -9,4 +11,7 @@ public interface BackupHistoryService {
 
     // 변경이 없어 건너뛴 백업도 이력에 남기고, 저장된 이력의 ID를 반환한다.
     Long createSkipped(String worker, Instant startedAt, Instant endedAt);
+
+    // CSV 저장 후 받은 파일 ID로 기존 백업 이력을 완료 처리한다.
+    BackupDto completeBackup(Long backupId, Long fileId, Instant endedAt);
 }

@@ -119,7 +119,7 @@ class EmployeeCsvExportServiceTest {
     ReflectionTestUtils.setField(employee, "email", "employee" + index + "@example.com");
     ReflectionTestUtils.setField(employee, "department", department);
     ReflectionTestUtils.setField(employee, "position", "매니저");
-    ReflectionTestUtils.setField(employee, "hire_date", LocalDate.of(2026, 12, 1));
+    ReflectionTestUtils.setField(employee, "hireDate", LocalDate.of(2026, 12, 1));
     entityManager.persist(employee);
     return employeeNumber;
   }

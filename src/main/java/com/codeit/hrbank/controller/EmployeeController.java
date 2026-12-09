@@ -1,0 +1,37 @@
+package com.codeit.hrbank.controller;
+
+import com.codeit.hrbank.dto.request.EmployeeCreateRequest;
+import com.codeit.hrbank.dto.response.EmployeeDto;
+import com.codeit.hrbank.service.EmployeeService;
+import com.codeit.hrbank.util.ClientIpExtractor;
+
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+
+@RestController
+@RequiredArgsConstructor
+@RequestMapping ("/api/employees")
+public class EmployeeController {
+
+    private final EmployeeService employeeService;
+
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<EmployeeDto> createEmployee(
+            @Valid @RequestPart ("employee")EmployeeCreateRequest request,
+            @RequestPart (value = "profile", required = false) MultipartFile profile,
+            HttpServletRequest httpRequest
+    ) {
+        String ipAddress = ClientIpExtractor.extract(httpRequest);
+        EmployeeDto response = employeeService.create(request,profile,ipAddress);
+        return ResponseEntity.ok(response);
+    }
+}

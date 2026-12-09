@@ -21,8 +21,8 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
   @Query("""
       SELECT COUNT(employee)
       FROM Employee employee
-      WHERE employee.hire_date <= :date
-        AND (employee.resigned_at IS NULL OR employee.resigned_at > :date)
+      WHERE employee.hireDate <= :date
+        AND (employee.resignedAt IS NULL OR employee.resignedAt > :date)
       """)
   long countEmployeesOn(@Param("date") LocalDate date);
 
@@ -31,7 +31,7 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
   @Query("""
       select e.id as id, e.employeeNumber as employeeNumber, e.name as name,
           e.email as email, d.name as departmentName, e.position as position,
-          e.hire_date as hireDate, e.status as status
+          e.hireDate as hireDate, e.status as status
       from Employee e
       join e.department d
       where e.id > :lastId

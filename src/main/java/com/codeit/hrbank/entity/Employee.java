@@ -20,6 +20,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -49,22 +50,34 @@ public class Employee {
     private String position;
 
     @Column(nullable = false)
-    private LocalDate hire_date;
+    private LocalDate hireDate;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private EmployeeStatus status = EmployeeStatus.ACTIVE;
 
-//    @ManyToOne(fetch = FetchType.LAZY)
-//    @JoinColumn(name = "profile_image_id", unique = true)
-//    private FileMetadata profile
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "profile_image_id", unique = true)
+    private StoredFile storedFile;
 
     @Column
-    private LocalDate resigned_at;
+    private LocalDate resignedAt;
 
     @CreatedDate
-    private Instant created_at;
+    private Instant createdAt;
 
     @LastModifiedDate
-    private Instant updated_at;
+    private Instant updatedAt;
+
+    public Employee(String name, String email, String employeeNumber,
+                    Department department, String position,
+                    LocalDate hireDate, StoredFile storedFile) {
+        this.name = name;
+        this.email = email;
+        this.employeeNumber = employeeNumber;
+        this.department = department;
+        this.position = position;
+        this.hireDate = hireDate;
+        this.storedFile = storedFile;
+    }
 }
