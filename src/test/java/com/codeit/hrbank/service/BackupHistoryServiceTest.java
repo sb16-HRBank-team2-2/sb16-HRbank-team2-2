@@ -69,4 +69,26 @@ class BackupHistoryServiceTest {
             backupRepository.deleteById(backupId);
         }
     }
+
+    @Test
+    @DisplayName("생략된 백업 이력을 저장하고 반환된 ID로 조회할 수 있다")
+    void savesSkippedBackupHistory() {
+        Instant startedAt = Instant.parse("2026-12-09T03:00:00Z");
+        Instant endedAt = startedAt.plusSeconds(1);
+
+        Long backupId = backupHistoryService.createSkipped("system", startedAt, endedAt);
+
+        // 반환된 ID로 다시 조회해 저장된 값과 결과 파일이 없는 상태를 확인한다.
+        assertThat(backupId).isNotNull();
+        assertThat(backupRepository.findById(backupId))
+                .hasValueSatisfying(
+                        backup -> {
+                            assertThat(ReflectionTestUtils.getField(backup, "status"))
+                                    .isEqualTo(BackupStatus.SKIPPED);
+                            assertThat(ReflectionTestUtils.getField(backup, "worker")).isEqualTo("system");
+                            assertThat(ReflectionTestUtils.getField(backup, "startedAt")).isEqualTo(startedAt);
+                            assertThat(ReflectionTestUtils.getField(backup, "endedAt")).isEqualTo(endedAt);
+                            assertThat(ReflectionTestUtils.getField(backup, "storedFile")).isNull();
+                        });
+    }
 }
