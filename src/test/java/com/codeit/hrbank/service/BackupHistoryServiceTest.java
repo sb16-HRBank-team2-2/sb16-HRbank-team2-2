@@ -1,10 +1,15 @@
 package com.codeit.hrbank.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.codeit.hrbank.dto.response.BackupDto;
+import com.codeit.hrbank.entity.Backup;
+import com.codeit.hrbank.entity.StoredFile;
 import com.codeit.hrbank.entity.type.BackupStatus;
 import com.codeit.hrbank.repository.BackupRepository;
 import com.codeit.hrbank.service.basic.BasicBackupHistoryService;
+import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -24,15 +29,18 @@ class BackupHistoryServiceTest {
 
     private final BackupHistoryService backupHistoryService;
     private final BackupRepository backupRepository;
+    private final EntityManager entityManager;
     private final TransactionTemplate transactionTemplate;
 
     @Autowired
     BackupHistoryServiceTest(
             BackupHistoryService backupHistoryService,
             BackupRepository backupRepository,
+            EntityManager entityManager,
             PlatformTransactionManager transactionManager) {
         this.backupHistoryService = backupHistoryService;
         this.backupRepository = backupRepository;
+        this.entityManager = entityManager;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
@@ -91,5 +99,50 @@ class BackupHistoryServiceTest {
                             assertThat(ReflectionTestUtils.getField(backup, "endedAt")).isEqualTo(endedAt);
                             assertThat(ReflectionTestUtils.getField(backup, "storedFile")).isNull();
                         });
+    }
+
+    @Test
+    @DisplayName("진행 중인 백업을 완료하고 같은 이력에 CSV와 종료 시각을 저장한다")
+    void completesExistingBackupWithStoredCsv() {
+        Instant startedAt = Instant.parse("2026-12-09T03:00:00Z");
+        Instant endedAt = startedAt.plusSeconds(1);
+        Backup backup = Backup.createInProgress("system", startedAt);
+        entityManager.persist(backup);
+        StoredFile csv = persistCsv();
+        Long backupId = backup.getId();
+        Long fileId = csv.getId();
+
+        BackupDto result = backupHistoryService.completeBackup(backupId, fileId, endedAt);
+
+        assertThat(result).isEqualTo(
+                new BackupDto(backupId, "system", startedAt, endedAt, BackupStatus.COMPLETED, fileId));
+
+        // 영속성 컨텍스트를 비워 완료 상태와 파일 연결을 DB에서 다시 읽는다.
+        entityManager.flush();
+        entityManager.clear();
+        Backup saved = entityManager.find(Backup.class, backupId);
+        assertThat(saved.getStatus()).isEqualTo(BackupStatus.COMPLETED);
+        assertThat(saved.getEndedAt()).isEqualTo(endedAt);
+        assertThat(saved.getStoredFile().getId()).isEqualTo(fileId);
+    }
+
+    @Test
+    @DisplayName("이미 생략된 백업 이력은 완료 상태로 변경할 수 없다")
+    void rejectsCompletingSkippedBackup() {
+        Instant startedAt = Instant.parse("2026-12-09T03:00:00Z");
+        Instant endedAt = startedAt.plusSeconds(1);
+        Long backupId = backupHistoryService.createSkipped("system", startedAt, endedAt);
+        Long fileId = persistCsv().getId();
+
+        assertThatThrownBy(() -> backupHistoryService.completeBackup(backupId, fileId, endedAt))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    // 실제 공통 저장 결과와 같은 파일 메타데이터를 준비해 연관관계를 검증한다.
+    private StoredFile persistCsv() {
+        StoredFile csv = new StoredFile(
+                "backup.csv", "text/csv", 20L, "test/complete.csv", StoredFile.Purpose.BACKUP_CSV);
+        entityManager.persist(csv);
+        return csv;
     }
 }
