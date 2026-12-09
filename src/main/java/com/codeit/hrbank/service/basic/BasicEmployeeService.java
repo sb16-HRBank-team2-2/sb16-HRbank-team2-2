@@ -73,6 +73,14 @@ public class BasicEmployeeService implements EmployeeService {
         return employeeMapper.toDto(savedEmployee);
     }
 
+    @Override
+    public EmployeeDto get(Long id) {
+        Employee employee = employeeRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.EMPLOYEE_NOT_FOUND));
+
+        return employeeMapper.toDto(employee);
+    }
+
     // 이메일 중복 검사
     public void validateDuplicateEmail(String email) {
         if (employeeRepository.existsByEmail(email)) {
