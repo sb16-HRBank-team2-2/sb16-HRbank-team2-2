@@ -3,12 +3,21 @@ package com.codeit.hrbank.repository;
 import static com.codeit.hrbank.entity.QChangeLog.changeLog;
 
 import com.codeit.hrbank.dto.request.ChangeLogSearchRequest;
+import com.codeit.hrbank.dto.request.ChangeLogSearchRequest.SortField;
+import com.codeit.hrbank.entity.ChangeLog;
 import com.codeit.hrbank.entity.type.ChangeLogType;
+import com.codeit.hrbank.exception.BusinessException;
+import com.codeit.hrbank.exception.ErrorCode;
+import com.querydsl.core.types.Order;
+import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.Predicate;
 import com.querydsl.core.types.dsl.BooleanExpression;
+import com.querydsl.core.types.dsl.ComparableExpression;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
+import java.time.format.DateTimeParseException;
+import java.util.List;
 
 import org.springframework.util.StringUtils;
 
@@ -31,6 +40,20 @@ public class ChangeLogRepositoryImpl implements ChangeLogRepositoryCustom {
         return count == null ? 0L : count;
     }
 
+    @Override
+    public List<ChangeLog> searchByCursor(ChangeLogSearchRequest condition) {
+        SortField sortField = condition.resolveSortField();
+        boolean ascending = condition.isAscending();
+
+        return queryFactory
+                .selectFrom(changeLog)
+                .where(searchConditions(condition))
+                .where(cursorCondition(condition, sortField, ascending))
+                .orderBy(orderSpecifiers(sortField, ascending))
+                .limit(condition.size() + 1L)
+                .fetch();
+    }
+
     /**
      * 값이 있는 검색 조건만 만든다. QueryDSL의 where는 null 조건을 무시하고 나머지를 AND로 묶는다.
      */
@@ -43,6 +66,56 @@ public class ChangeLogRepositoryImpl implements ChangeLogRepositoryCustom {
                 atGoe(condition.atFrom()),
                 atLoe(condition.atTo())
         };
+    }
+
+    /**
+     * 이전 페이지의 마지막 항목(정렬 필드 값 = cursor, id = idAfter) 다음부터 조회하는 조건.
+     * 정렬 필드 값이 같은 항목이 페이지 경계에서 빠지거나 겹치지 않도록 id를 보조 키로 함께 비교한다.
+     */
+    private BooleanExpression cursorCondition(ChangeLogSearchRequest condition,
+            SortField sortField, boolean ascending) {
+        String cursor = condition.cursor();
+        Long idAfter = condition.idAfter();
+
+        if (!StringUtils.hasText(cursor)) {
+            if (idAfter == null) {
+                return null;
+            }
+            return ascending ? changeLog.id.gt(idAfter) : changeLog.id.lt(idAfter);
+        }
+
+        return switch (sortField) {
+            case AT -> afterCursor(changeLog.at, parseInstantCursor(cursor), idAfter, ascending);
+            case IP_ADDRESS -> afterCursor(changeLog.ipAddress, cursor, idAfter, ascending);
+        };
+    }
+
+    private <T extends Comparable<?>> BooleanExpression afterCursor(
+            ComparableExpression<T> path, T cursorValue, Long idAfter, boolean ascending) {
+        BooleanExpression beyond = ascending ? path.gt(cursorValue) : path.lt(cursorValue);
+        if (idAfter == null) {
+            return beyond;
+        }
+        BooleanExpression sameValueNextId = path.eq(cursorValue)
+                .and(ascending ? changeLog.id.gt(idAfter) : changeLog.id.lt(idAfter));
+        return beyond.or(sameValueNextId);
+    }
+
+    private Instant parseInstantCursor(String cursor) {
+        try {
+            return Instant.parse(cursor);
+        } catch (DateTimeParseException e) {
+            throw new BusinessException(ErrorCode.INVALID_CURSOR, "cursor: " + cursor);
+        }
+    }
+
+    private OrderSpecifier<?>[] orderSpecifiers(SortField sortField, boolean ascending) {
+        Order order = ascending ? Order.ASC : Order.DESC;
+        OrderSpecifier<?> primary = switch (sortField) {
+            case AT -> new OrderSpecifier<>(order, changeLog.at);
+            case IP_ADDRESS -> new OrderSpecifier<>(order, changeLog.ipAddress);
+        };
+        return new OrderSpecifier<?>[] {primary, new OrderSpecifier<>(order, changeLog.id)};
     }
 
     private BooleanExpression employeeNumberContains(String employeeNumber) {
