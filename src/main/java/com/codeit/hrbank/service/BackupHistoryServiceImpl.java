@@ -21,4 +21,12 @@ public class BackupHistoryServiceImpl implements BackupHistoryService {
         Backup backup = Backup.createInProgress(worker, startedAt);
         return backupRepository.save(backup).getId();
     }
+
+    // 생략된 백업은 파일 작업 없이 끝나므로 한 번의 저장으로 종료 상태를 기록한다.
+    @Override
+    @Transactional
+    public Long createSkipped(String worker, Instant startedAt, Instant endedAt) {
+        Backup backup = Backup.createSkipped(worker, startedAt, endedAt);
+        return backupRepository.save(backup).getId();
+    }
 }

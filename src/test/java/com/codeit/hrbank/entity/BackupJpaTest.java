@@ -73,4 +73,27 @@ class BackupJpaTest {
     assertThat(savedFile).isNotNull();
     assertThat(savedFile.getId()).isEqualTo(file.getId());
   }
+
+  @Test
+  @DisplayName("생략된 백업은 종료 시각을 기록하고 결과 파일 없이 저장한다")
+  void savesSkippedBackupWithoutFile() {
+    Instant startedAt = Instant.parse("2026-12-08T03:00:00Z");
+    Instant endedAt = startedAt.plusSeconds(1);
+    Backup backup = Backup.createSkipped("system", startedAt, endedAt);
+
+    // 저장 후 영속성 컨텍스트를 비워 DB에 기록된 상태를 검증한다.
+    entityManager.persist(backup);
+    entityManager.flush();
+    Long backupId = (Long) ReflectionTestUtils.getField(backup, "id");
+    entityManager.clear();
+
+    Backup saved = entityManager.find(Backup.class, backupId);
+
+    assertThat(saved).isNotNull();
+    assertThat(ReflectionTestUtils.getField(saved, "status")).isEqualTo(BackupStatus.SKIPPED);
+    assertThat(ReflectionTestUtils.getField(saved, "worker")).isEqualTo("system");
+    assertThat(ReflectionTestUtils.getField(saved, "startedAt")).isEqualTo(startedAt);
+    assertThat(ReflectionTestUtils.getField(saved, "endedAt")).isEqualTo(endedAt);
+    assertThat(ReflectionTestUtils.getField(saved, "storedFile")).isNull();
+  }
 }
