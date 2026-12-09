@@ -2,7 +2,6 @@ package com.codeit.hrbank.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.codeit.hrbank.config.QuerydslConfig;
 import com.codeit.hrbank.dto.request.ChangeLogSearchRequest;
 import com.codeit.hrbank.entity.ChangeLog;
 import com.codeit.hrbank.entity.type.ChangeLogType;
@@ -13,13 +12,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.test.util.ReflectionTestUtils;
 
 // 테스트용 DB에서 테이블을 생성해 로컬 PostgreSQL 없이 QueryDSL 검색 조건을 확인한다.
 @DataJpaTest(
         properties = {"spring.jpa.hibernate.ddl-auto=create-drop", "spring.sql.init.mode=never"})
-@Import(QuerydslConfig.class)
 class ChangeLogRepositoryTest {
 
     private final ChangeLogRepository changeLogRepository;
