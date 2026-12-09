@@ -31,8 +31,9 @@ class BackupRepositoryTest {
   @DisplayName("더 최근에 실패하거나 생략된 백업이 있어도 최신 완료 이력만 조회한다")
   void findsLatestCompletedBackup() {
     Instant startedAt = Instant.parse("2026-12-08T03:00:00Z");
-    saveBackup(BackupStatus.COMPLETED, startedAt);
+    // 최신 이력을 먼저 저장해 ID가 더 작아도 시작 시각이 우선하는지 확인한다.
     Long latestCompletedId = saveBackup(BackupStatus.COMPLETED, startedAt.plusSeconds(60));
+    saveBackup(BackupStatus.COMPLETED, startedAt);
     saveBackup(BackupStatus.FAILED, startedAt.plusSeconds(120));
     saveBackup(BackupStatus.SKIPPED, startedAt.plusSeconds(180));
 
