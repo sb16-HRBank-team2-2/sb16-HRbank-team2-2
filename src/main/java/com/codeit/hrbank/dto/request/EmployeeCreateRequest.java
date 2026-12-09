@@ -18,6 +18,7 @@ public record EmployeeCreateRequest(
         String position,
         @NotNull
         LocalDate hireDate,
+        @Size(max = 500)
         String memo
 ) {
 }

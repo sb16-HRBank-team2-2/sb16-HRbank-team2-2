@@ -21,17 +21,17 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
   @Query("""
       SELECT COUNT(employee)
       FROM Employee employee
-      WHERE employee.hire_date <= :date
-        AND (employee.resigned_at IS NULL OR employee.resigned_at > :date)
+      WHERE employee.hireDate <= :date
+        AND (employee.resignedAt IS NULL OR employee.resignedAt > :date)
       """)
   long countEmployeesOn(@Param("date") LocalDate date);
 
   // 마지막으로 내보낸 직원 ID 다음부터 조회해 페이지 사이의 중복을 피한다.
   // CSV에 필요한 값만 조회하고 부서명도 같은 쿼리에서 가져온다.
   @Query("""
-      select e.id as id, e.employee_number as employeeNumber, e.name as name,
+      select e.id as id, e.employeeNumber as employeeNumber, e.name as name,
           e.email as email, d.name as departmentName, e.position as position,
-          e.hire_date as hireDate, e.status as status
+          e.hireDate as hireDate, e.status as status
       from Employee e
       join e.department d
       where e.id > :lastId
