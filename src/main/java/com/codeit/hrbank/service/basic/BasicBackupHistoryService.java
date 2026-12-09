@@ -1,7 +1,12 @@
 package com.codeit.hrbank.service.basic;
 
+import com.codeit.hrbank.dto.response.BackupDto;
 import com.codeit.hrbank.entity.Backup;
+import com.codeit.hrbank.entity.StoredFile;
+import com.codeit.hrbank.exception.BusinessException;
+import com.codeit.hrbank.exception.ErrorCode;
 import com.codeit.hrbank.repository.BackupRepository;
+import com.codeit.hrbank.repository.StoredFileRepository;
 import com.codeit.hrbank.service.BackupHistoryService;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
@@ -14,6 +19,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class BasicBackupHistoryService implements BackupHistoryService {
 
     private final BackupRepository backupRepository;
+
+    private final StoredFileRepository storedFileRepository;
 
     @Override
     // 파일 작업보다 이력을 먼저 커밋해 다른 요청에서도 IN_PROGRESS를 조회할 수 있게 한다.
@@ -29,5 +36,31 @@ public class BasicBackupHistoryService implements BackupHistoryService {
     public Long createSkipped(String worker, Instant startedAt, Instant endedAt) {
         Backup backup = Backup.createSkipped(worker, startedAt, endedAt);
         return backupRepository.save(backup).getId();
+    }
+
+    // 이미 저장된 이력과 파일을 찾아 같은 트랜잭션에서 완료 상태를 기록한다.
+    @Override
+    @Transactional
+    public BackupDto completeBackup(Long backupId, Long fileId, Instant endedAt) {
+        Backup backup =
+                backupRepository
+                        .findById(backupId)
+                        .orElseThrow(() -> new BusinessException(ErrorCode.BACKUP_NOT_FOUND));
+
+        StoredFile csvFile =
+                storedFileRepository
+                        .findById(fileId)
+                        .orElseThrow(() -> new BusinessException(ErrorCode.FILE_NOT_FOUND));
+
+        backup.complete(csvFile, endedAt);
+
+        // 트랜잭션이 끝날 때 JPA가 조회한 백업의 변경을 저장한다.
+        return new BackupDto(
+                backup.getId(),
+                backup.getWorker(),
+                backup.getStartedAt(),
+                backup.getEndedAt(),
+                backup.getStatus(),
+                csvFile.getId());
     }
 }
