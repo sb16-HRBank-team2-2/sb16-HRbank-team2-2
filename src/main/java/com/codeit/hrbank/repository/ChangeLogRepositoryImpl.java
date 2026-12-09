@@ -8,6 +8,7 @@ import com.codeit.hrbank.entity.ChangeLog;
 import com.codeit.hrbank.entity.type.ChangeLogType;
 import com.codeit.hrbank.exception.BusinessException;
 import com.codeit.hrbank.exception.ErrorCode;
+import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.Order;
 import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.Predicate;
@@ -71,22 +72,25 @@ public class ChangeLogRepositoryImpl implements ChangeLogRepositoryCustom {
     /**
      * 이전 페이지의 마지막 항목(정렬 필드 값 = cursor, id = idAfter) 다음부터 조회하는 조건.
      * 정렬 필드 값이 같은 항목이 페이지 경계에서 빠지거나 겹치지 않도록 id를 보조 키로 함께 비교한다.
+     * cursor 없이 idAfter만 오면, 해당 이력의 정렬 필드 값을 조회해 cursor로 사용한다.
      */
     private BooleanExpression cursorCondition(ChangeLogSearchRequest condition,
             SortField sortField, boolean ascending) {
         String cursor = condition.cursor();
         Long idAfter = condition.idAfter();
+        boolean hasCursor = StringUtils.hasText(cursor);
 
-        if (!StringUtils.hasText(cursor)) {
-            if (idAfter == null) {
-                return null;
-            }
-            return ascending ? changeLog.id.gt(idAfter) : changeLog.id.lt(idAfter);
+        if (!hasCursor && idAfter == null) {
+            return null;
         }
 
         return switch (sortField) {
-            case AT -> afterCursor(changeLog.at, parseInstantCursor(cursor), idAfter, ascending);
-            case IP_ADDRESS -> afterCursor(changeLog.ipAddress, cursor, idAfter, ascending);
+            case AT -> afterCursor(changeLog.at,
+                    hasCursor ? parseInstantCursor(cursor) : sortValueOf(changeLog.at, idAfter),
+                    idAfter, ascending);
+            case IP_ADDRESS -> afterCursor(changeLog.ipAddress,
+                    hasCursor ? cursor : sortValueOf(changeLog.ipAddress, idAfter),
+                    idAfter, ascending);
         };
     }
 
@@ -99,6 +103,19 @@ public class ChangeLogRepositoryImpl implements ChangeLogRepositoryCustom {
         BooleanExpression sameValueNextId = path.eq(cursorValue)
                 .and(ascending ? changeLog.id.gt(idAfter) : changeLog.id.lt(idAfter));
         return beyond.or(sameValueNextId);
+    }
+
+    /** idAfter에 해당하는 이력의 정렬 필드 값을 조회한다. 이력이 없으면 잘못된 커서로 본다. */
+    private <T> T sortValueOf(Expression<T> path, Long id) {
+        T value = queryFactory
+                .select(path)
+                .from(changeLog)
+                .where(changeLog.id.eq(id))
+                .fetchOne();
+        if (value == null) {
+            throw new BusinessException(ErrorCode.INVALID_CURSOR, "idAfter: " + id);
+        }
+        return value;
     }
 
     private Instant parseInstantCursor(String cursor) {
