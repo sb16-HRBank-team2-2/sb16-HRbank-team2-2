@@ -16,4 +16,5 @@ public interface DepartmentMapper {
     DepartmentDto toResponse(Department department, long employeeCount);
 
     Department toEntity(DepartmentCreateRequest req);
+
 }
