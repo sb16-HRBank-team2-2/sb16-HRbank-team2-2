@@ -81,7 +81,7 @@ public class BasicDepartmentService implements DepartmentService {
         boolean ascending = parseDirection(sortDirection);
         Object cursorValue = parseCursor(field, cursor, idAfter);
         String keyword = (nameOrDescription == null || nameOrDescription.isBlank())
-                ? null : nameOrDescription.trim();
+                ? null : nameOrDescription.strip();
 
         // ② size + 1개를 조회해 다음 페이지가 있는지 판단한다
         List<DepartmentDto> rows =
