@@ -1,4 +1,4 @@
-package com.codeit.hrbank.service;
+package com.codeit.hrbank.service.basic;
 
 import com.codeit.hrbank.dto.request.DepartmentCreateRequest;
 import com.codeit.hrbank.dto.response.DepartmentDto;
@@ -8,6 +8,7 @@ import com.codeit.hrbank.exception.ErrorCode;
 import com.codeit.hrbank.mapper.DepartmentMapper;
 import com.codeit.hrbank.repository.DepartmentRepository;
 import com.codeit.hrbank.repository.EmployeeRepository;
+import com.codeit.hrbank.service.DepartmentService;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,4 +48,12 @@ public class DepartmentServiceImpl implements DepartmentService {
         departmentRepository.deleteById(id);
     }
 
+    @Override
+    public DepartmentDto find(Long id) {
+        Department department = departmentRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.DEPARTMENT_NOT_FOUND));
+
+        long employeeCount = employeeRepository.countByDepartmentId(id);
+        return departmentMapper.toResponse(department, employeeCount);
+    }
 }

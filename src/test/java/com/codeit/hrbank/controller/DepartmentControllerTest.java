@@ -10,6 +10,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -250,6 +251,53 @@ class DepartmentControllerTest {
         expectError(result, ErrorCode.INVALID_TYPE_VALUE)
                 .andExpect(jsonPath("$.details").value("id: abc"));
         verify(departmentService, never()).delete(anyLong());
+    }
+
+    @Test
+    @DisplayName("부서를 조회하면 200과 부서 정보, 직원 수로 응답하고 서비스에 id를 전달한다")
+    void getDepartment() throws Exception {
+        // given
+        given(departmentService.find(1L)).willReturn(new DepartmentDto(
+                1L, "개발팀", "백엔드 개발을 담당한다", LocalDate.of(2020, 3, 1), 3L));
+
+        // when
+        ResultActions result = mockMvc.perform(get(URL + "/1"));
+
+        // then
+        result.andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.name").value("개발팀"))
+                .andExpect(jsonPath("$.description").value("백엔드 개발을 담당한다"))
+                .andExpect(jsonPath("$.establishedDate").value("2020-03-01"))
+                .andExpect(jsonPath("$.employeeCount").value(3));
+        verify(departmentService).find(1L);
+    }
+
+    @Test
+    @DisplayName("조회 중 서비스에서 부서 없음 예외가 발생하면 DEPARTMENT_NOT_FOUND의 상태 코드와 메시지로 응답한다")
+    void getDepartmentWithNotFound() throws Exception {
+        // given
+        given(departmentService.find(1L))
+                .willThrow(new BusinessException(ErrorCode.DEPARTMENT_NOT_FOUND));
+
+        // when
+        ResultActions result = mockMvc.perform(get(URL + "/1"));
+
+        // then
+        expectError(result, ErrorCode.DEPARTMENT_NOT_FOUND)
+                .andExpect(jsonPath("$.details").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("조회 시 id가 숫자가 아니면 400 INVALID_TYPE_VALUE로 응답하고 서비스를 호출하지 않는다")
+    void getDepartmentWithInvalidId() throws Exception {
+        // when
+        ResultActions result = mockMvc.perform(get(URL + "/abc"));
+
+        // then
+        expectError(result, ErrorCode.INVALID_TYPE_VALUE)
+                .andExpect(jsonPath("$.details").value("id: abc"));
+        verify(departmentService, never()).find(anyLong());
     }
 
     private ResultActions perform(String body) throws Exception {
