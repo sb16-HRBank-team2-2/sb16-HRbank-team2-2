@@ -3,6 +3,8 @@ package com.codeit.hrbank.service;
 import com.codeit.hrbank.exception.BusinessException;
 import com.codeit.hrbank.exception.ErrorCode;
 import com.codeit.hrbank.repository.EmployeeRepository;
+import com.codeit.hrbank.service.basic.EmployeeService;
+
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
