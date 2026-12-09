@@ -17,6 +17,15 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
 
   long countByDepartmentId(Long departmentId);
 
+  // 해당 날짜에 입사했고 아직 퇴사하지 않은 직원 수를 집계한다.
+  @Query("""
+      SELECT COUNT(employee)
+      FROM Employee employee
+      WHERE employee.hire_date <= :date
+        AND (employee.resigned_at IS NULL OR employee.resigned_at > :date)
+      """)
+  long countEmployeesOn(@Param("date") LocalDate date);
+
   // 마지막으로 내보낸 직원 ID 다음부터 조회해 페이지 사이의 중복을 피한다.
   // CSV에 필요한 값만 조회하고 부서명도 같은 쿼리에서 가져온다.
   @Query("""
