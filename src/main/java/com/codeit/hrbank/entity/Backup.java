@@ -1,6 +1,7 @@
 package com.codeit.hrbank.entity;
 
 import com.codeit.hrbank.entity.type.BackupStatus;
+import com.codeit.hrbank.exception.BackupFailureTransitionException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -95,5 +96,21 @@ public class Backup {
     this.storedFile = csvFile;
     this.endedAt = endedAt;
     this.status = BackupStatus.COMPLETED;
+  }
+
+  // 진행 중인 백업만 실패로 전환한다. 로그를 저장하지 못해도 종료 시각은 기록한다.
+  public void fail(StoredFile logFile, Instant endedAt) {
+    if (status != BackupStatus.IN_PROGRESS) {
+      throw new BackupFailureTransitionException();
+    }
+
+    Objects.requireNonNull(endedAt, "endedAt");
+    if (logFile != null && logFile.getPurpose() != StoredFile.Purpose.BACKUP_LOG) {
+      throw new IllegalArgumentException("백업 실패 결과 파일은 로그여야 합니다.");
+    }
+
+    this.storedFile = logFile;
+    this.endedAt = endedAt;
+    this.status = BackupStatus.FAILED;
   }
 }

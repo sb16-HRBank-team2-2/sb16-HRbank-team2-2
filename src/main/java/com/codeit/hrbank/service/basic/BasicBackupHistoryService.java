@@ -63,4 +63,34 @@ public class BasicBackupHistoryService implements BackupHistoryService {
                 backup.getStatus(),
                 csvFile.getId());
     }
+
+    // 기존 백업 작업이 롤백돼도 실패 이력이 남도록 별도 트랜잭션에서 갱신한다.
+    // 완료 처리와 같은 행 잠금을 사용해 먼저 확정된 상태를 덮어쓰지 않게 한다.
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public BackupDto failBackup(Long backupId, Long fileId, Instant endedAt) {
+        Backup backup =
+                backupRepository
+                        .findByIdForUpdate(backupId)
+                        .orElseThrow(() -> new BusinessException(ErrorCode.BACKUP_NOT_FOUND));
+
+        // 로그 저장에 성공한 경우에만 파일 메타데이터를 조회해 연결한다.
+        StoredFile logFile = null;
+        if (fileId != null) {
+            logFile =
+                    storedFileRepository
+                            .findById(fileId)
+                            .orElseThrow(() -> new BusinessException(ErrorCode.FILE_NOT_FOUND));
+        }
+
+        backup.fail(logFile, endedAt);
+
+        return new BackupDto(
+                backup.getId(),
+                backup.getWorker(),
+                backup.getStartedAt(),
+                backup.getEndedAt(),
+                backup.getStatus(),
+                fileId);
+    }
 }
