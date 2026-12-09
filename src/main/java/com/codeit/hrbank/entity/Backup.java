@@ -64,4 +64,9 @@ public class Backup {
   public Instant getStartedAt() {
     return startedAt;
   }
+
+  // 백업 작업이 끝나면 이 ID로 같은 이력의 성공 또는 실패 상태를 갱신한다.
+  public Long getId() {
+    return id;
+  }
 }
