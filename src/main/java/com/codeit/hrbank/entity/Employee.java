@@ -8,7 +8,6 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.UUID;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -40,10 +39,10 @@ public class Employee {
     private String email;
 
     @Column(nullable = false, unique = true, length = 30)
-    private UUID employee_number;
+    private String employeeNumber;
 
-    @ManyToOne(fetch =FetchType.LAZY)
-    @JoinColumn(name="department_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "department_id", nullable = false)
     private Department department;
 
     @Column(nullable = false, length = 50)
@@ -59,6 +58,7 @@ public class Employee {
 //    @ManyToOne(fetch = FetchType.LAZY)
 //    @JoinColumn(name = "profile_image_id", unique = true)
 //    private FileMetadata profile
+
     @Column
     private LocalDate resigned_at;
 

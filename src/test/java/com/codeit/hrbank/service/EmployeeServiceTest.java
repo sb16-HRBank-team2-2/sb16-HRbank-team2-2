@@ -56,6 +56,6 @@ class EmployeeServiceTest {
         String result = employeeService.generateEmployeeNumber(hireDate);
 
         // then
-        assertEquals("EMP-2026-001", result);
+        assertEquals("EMP-260001", result);
     }
 }

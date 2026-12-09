@@ -7,6 +7,7 @@ import com.codeit.hrbank.repository.EmployeeRepository;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.util.Locale;
 
 import lombok.RequiredArgsConstructor;
 
@@ -23,7 +24,8 @@ public class EmployeeService {
     }
 
     public String generateEmployeeNumber(LocalDate hireDate) {
-        Long sequence = employeeRepository.nextEmployeeNumber();
-        return String.format("EMP-%d-%03d", hireDate.getYear(), sequence);
+        int year = hireDate.getYear() % 100;
+        long sequence = employeeRepository.nextEmployeeNumber();
+        return String.format(Locale.ROOT, "EMP-%02d%04d", year, sequence);
     }
 }
