@@ -1,6 +1,9 @@
 package com.codeit.hrbank.service;
 
+import com.codeit.hrbank.dto.request.ChangeLogSearchRequest;
 import com.codeit.hrbank.dto.response.ChangeLogDetailDto;
+import com.codeit.hrbank.dto.response.ChangeLogDto;
+import com.codeit.hrbank.dto.response.CursorPageResponse;
 import com.codeit.hrbank.entity.type.ChangeLogType;
 import com.codeit.hrbank.util.EmployeeDiffCalculator.Snapshot;
 
@@ -24,4 +27,12 @@ public interface ChangeLogService {
      * @return 이력 상세
      */
     ChangeLogDetailDto findDetail(Long id);
+
+    /**
+     * 검색 조건, 정렬, 커서를 적용해 이력 목록을 조회한다. 목록에는 diffs를 포함하지 않는다.
+     *
+     * @param request 검색 조건
+     * @return 커서 페이지 응답
+     */
+    CursorPageResponse<ChangeLogDto> search(ChangeLogSearchRequest request);
 }
