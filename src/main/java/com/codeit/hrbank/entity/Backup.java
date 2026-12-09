@@ -66,4 +66,9 @@ public class Backup {
     return new Backup(
         worker, startedAt, Objects.requireNonNull(endedAt, "endedAt"), BackupStatus.SKIPPED);
   }
+
+  // 백업 작업이 끝나면 이 ID로 같은 이력의 성공 또는 실패 상태를 갱신한다.
+  public Long getId() {
+    return id;
+  }
 }

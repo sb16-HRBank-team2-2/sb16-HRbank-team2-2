@@ -3,6 +3,7 @@ package com.codeit.hrbank.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -17,6 +18,7 @@ import com.codeit.hrbank.exception.BusinessException;
 import com.codeit.hrbank.exception.ErrorCode;
 import com.codeit.hrbank.mapper.DepartmentMapperImpl;
 import com.codeit.hrbank.repository.DepartmentRepository;
+import com.codeit.hrbank.repository.EmployeeRepository;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -37,11 +39,15 @@ class DepartmentServiceImplTest {
     @Mock
     private DepartmentRepository departmentRepository;
 
+    @Mock
+    private EmployeeRepository employeeRepository;
+
     private DepartmentServiceImpl departmentService;
 
     @BeforeEach
     void setUp() {
-        departmentService = new DepartmentServiceImpl(departmentRepository, new DepartmentMapperImpl());
+        departmentService = new DepartmentServiceImpl(
+                departmentRepository, employeeRepository, new DepartmentMapperImpl());
     }
 
     @Test
@@ -85,5 +91,52 @@ class DepartmentServiceImplTest {
                 .extracting(ex -> ((BusinessException) ex).getErrorCode())
                 .isEqualTo(ErrorCode.DUPLICATE_DEPARTMENT_NAME);
         verify(departmentRepository, never()).save(any(Department.class));
+    }
+
+    @Test
+    @DisplayName("부서가 존재하고 소속 직원이 없으면 부서를 삭제한다")
+    void delete() {
+        // given
+        Long id = 1L;
+        given(departmentRepository.existsById(id)).willReturn(true);
+        given(employeeRepository.existsByDepartmentId(id)).willReturn(false);
+
+        // when
+        departmentService.delete(id);
+
+        // then
+        verify(departmentRepository, times(1)).deleteById(id);
+    }
+
+    @Test
+    @DisplayName("존재하지 않는 부서면 DEPARTMENT_NOT_FOUND 예외가 발생하고 직원 조회와 삭제를 하지 않는다")
+    void deleteWithNotFound() {
+        // given
+        Long id = 1L;
+        given(departmentRepository.existsById(id)).willReturn(false);
+
+        // when & then
+        assertThatThrownBy(() -> departmentService.delete(id))
+                .isInstanceOf(BusinessException.class)
+                .extracting(ex -> ((BusinessException) ex).getErrorCode())
+                .isEqualTo(ErrorCode.DEPARTMENT_NOT_FOUND);
+        verify(employeeRepository, never()).existsByDepartmentId(anyLong());
+        verify(departmentRepository, never()).deleteById(anyLong());
+    }
+
+    @Test
+    @DisplayName("소속 직원이 있는 부서면 DEPARTMENT_HAS_EMPLOYEES 예외가 발생하고 삭제하지 않는다")
+    void deleteWithEmployees() {
+        // given
+        Long id = 1L;
+        given(departmentRepository.existsById(id)).willReturn(true);
+        given(employeeRepository.existsByDepartmentId(id)).willReturn(true);
+
+        // when & then
+        assertThatThrownBy(() -> departmentService.delete(id))
+                .isInstanceOf(BusinessException.class)
+                .extracting(ex -> ((BusinessException) ex).getErrorCode())
+                .isEqualTo(ErrorCode.DEPARTMENT_HAS_EMPLOYEES);
+        verify(departmentRepository, never()).deleteById(anyLong());
     }
 }
