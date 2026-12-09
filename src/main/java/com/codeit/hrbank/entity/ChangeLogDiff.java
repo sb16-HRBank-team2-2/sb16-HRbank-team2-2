@@ -19,27 +19,27 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class ChangeLogDiff {
 
-  @Id
-  @GeneratedValue(strategy = GenerationType.IDENTITY)
-  private Long id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
-  @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "change_log_id", nullable = false)
-  private ChangeLog changeLog;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "change_log_id", nullable = false)
+    private ChangeLog changeLog;
 
-  @Column(name = "property_name", nullable = false, length = 50)
-  private String propertyName;
+    @Column(name = "property_name", nullable = false, length = 50)
+    private String propertyName;
 
-  @Column(name = "before_value", length = 500)
-  private String before;
+    @Column(name = "before_value", length = 500)
+    private String before;
 
-  @Column(name = "after_value", length = 500)
-  private String after;
+    @Column(name = "after_value", length = 500)
+    private String after;
 
-  ChangeLogDiff(ChangeLog changeLog, String propertyName, String before, String after) {
-    this.changeLog = changeLog;
-    this.propertyName = propertyName;
-    this.before = before;
-    this.after = after;
-  }
+    ChangeLogDiff(ChangeLog changeLog, String propertyName, String before, String after) {
+        this.changeLog = changeLog;
+        this.propertyName = propertyName;
+        this.before = before;
+        this.after = after;
+    }
 }
