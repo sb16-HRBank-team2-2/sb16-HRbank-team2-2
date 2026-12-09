@@ -1,15 +1,19 @@
 package com.codeit.hrbank.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.codeit.hrbank.dto.response.BackupDto;
 import com.codeit.hrbank.entity.StoredFile;
 import com.codeit.hrbank.entity.type.BackupStatus;
+import com.codeit.hrbank.exception.BackupFailureTransitionException;
 import com.codeit.hrbank.service.basic.BasicBackupFailureService;
 import java.io.IOException;
 import java.io.InputStream;
@@ -53,6 +57,7 @@ class BackupFailureServiceTest {
                 backupFailureService.recordFailure(BACKUP_ID, ENDED_AT, new IOException("CSV 생성 실패"));
 
         verify(backupHistoryService).failBackup(BACKUP_ID, LOG_FILE_ID, ENDED_AT);
+        verify(storedFileService, never()).delete(any());
         assertThat(result).isEqualTo(expected);
     }
 
@@ -77,5 +82,58 @@ class BackupFailureServiceTest {
 
         verify(backupHistoryService).failBackup(BACKUP_ID, null, ENDED_AT);
         assertThat(result).isEqualTo(expected);
+    }
+
+    // 전이가 거부돼 이력에 연결되지 않은 새 로그는 삭제한다.
+    @Test
+    void deletesNewLogWhenFailureTransitionIsRejected() throws IOException {
+        stubSavedLog();
+        var rejection = new BackupFailureTransitionException();
+        when(backupHistoryService.failBackup(BACKUP_ID, LOG_FILE_ID, ENDED_AT)).thenThrow(rejection);
+
+        assertThat(recordFailureError()).isSameAs(rejection);
+        verify(storedFileService).delete(LOG_FILE_ID);
+    }
+
+    // 삭제도 실패하면 정리 예외를 보존하면서 원래 전이 거부를 전달한다.
+    @Test
+    void preservesTransitionRejectionWhenLogDeletionFails() throws IOException {
+        stubSavedLog();
+        var rejection = new BackupFailureTransitionException();
+        var cleanupFailure = new IllegalStateException("로그 삭제 실패");
+        when(backupHistoryService.failBackup(BACKUP_ID, LOG_FILE_ID, ENDED_AT)).thenThrow(rejection);
+        doThrow(cleanupFailure).when(storedFileService).delete(LOG_FILE_ID);
+
+        Throwable thrown = recordFailureError();
+
+        assertThat(thrown).isSameAs(rejection);
+        assertThat(thrown.getSuppressed()).containsExactly(cleanupFailure);
+    }
+
+    // 갱신 결과를 확정할 수 없는 오류에서는 파일을 보존한다.
+    @Test
+    void keepsLogWhenHistoryUpdateOutcomeIsUnknown() throws IOException {
+        stubSavedLog();
+        var updateFailure = new IllegalStateException("이력 갱신 결과 확인 실패");
+        when(backupHistoryService.failBackup(BACKUP_ID, LOG_FILE_ID, ENDED_AT))
+                .thenThrow(updateFailure);
+
+        assertThat(recordFailureError()).isSameAs(updateFailure);
+        verify(storedFileService, never()).delete(any());
+    }
+
+    private void stubSavedLog() throws IOException {
+        when(storedFileService.save(
+                eq("backup-10-failure.log"),
+                eq("text/plain"),
+                anyLong(),
+                eq(StoredFile.Purpose.BACKUP_LOG),
+                any(InputStream.class)))
+                .thenReturn(LOG_FILE_ID);
+    }
+
+    private Throwable recordFailureError() {
+        return catchThrowable(() ->
+                backupFailureService.recordFailure(BACKUP_ID, ENDED_AT, new IOException("CSV 생성 실패")));
     }
 }

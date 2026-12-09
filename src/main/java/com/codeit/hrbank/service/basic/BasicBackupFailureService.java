@@ -2,6 +2,7 @@ package com.codeit.hrbank.service.basic;
 
 import com.codeit.hrbank.dto.response.BackupDto;
 import com.codeit.hrbank.entity.StoredFile;
+import com.codeit.hrbank.exception.BackupFailureTransitionException;
 import com.codeit.hrbank.service.BackupFailureService;
 import com.codeit.hrbank.service.BackupHistoryService;
 import com.codeit.hrbank.service.StoredFileService;
@@ -30,7 +31,25 @@ public class BasicBackupFailureService implements BackupFailureService {
         log.error("직원 백업 실패. backupId={}", backupId, cause);
 
         Long logFileId = saveFailureLog(backupId, endedAt, cause);
-        return backupHistoryService.failBackup(backupId, logFileId, endedAt);
+        try {
+            return backupHistoryService.failBackup(backupId, logFileId, endedAt);
+        } catch (BackupFailureTransitionException rejection) {
+            // 상태 전이가 거부된 경우에만 이번에 생성한 로그를 삭제한다.
+            if (logFileId != null) {
+                deleteUnlinkedLog(logFileId, rejection);
+            }
+            throw rejection;
+        }
+    }
+
+    // 삭제 오류를 함께 남겨도 호출자가 받는 상태 전이 예외는 유지한다.
+    private void deleteUnlinkedLog(Long logFileId, BackupFailureTransitionException rejection) {
+        try {
+            storedFileService.delete(logFileId);
+        } catch (RuntimeException cleanupFailure) {
+            rejection.addSuppressed(cleanupFailure);
+            log.warn("연결되지 않은 백업 실패 로그 삭제 실패. fileId={}", logFileId, cleanupFailure);
+        }
     }
 
     // 다운로드용 로그에는 백업 식별 정보와 예외 종류를 기록한다.
