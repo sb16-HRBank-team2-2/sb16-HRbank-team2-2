@@ -21,7 +21,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class StoredFileServiceImpl implements StoredFileService {
+public class BasicStoredFileService implements StoredFileService {
 
     private final FileStorage fileStorage;
     private final StoredFileRepository storedFileRepository;
