@@ -5,5 +5,7 @@ import com.codeit.hrbank.dto.response.DepartmentDto;
 
 public interface DepartmentService {
 
-    public DepartmentDto create(DepartmentCreateRequest req);
+    DepartmentDto create(DepartmentCreateRequest req);
+
+    void delete(Long id);
 }

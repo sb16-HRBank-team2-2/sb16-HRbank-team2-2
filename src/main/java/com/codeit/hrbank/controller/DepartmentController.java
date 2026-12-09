@@ -5,6 +5,8 @@ import com.codeit.hrbank.dto.response.DepartmentDto;
 import com.codeit.hrbank.service.DepartmentService;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -25,6 +27,12 @@ public class DepartmentController {
             @RequestBody @Valid DepartmentCreateRequest req) {
         DepartmentDto response = departmentService.create(req);
         return ResponseEntity.ok().body(response);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteDepartment(@PathVariable Long id) {
+        departmentService.delete(id);
+        return ResponseEntity.noContent().build();
     }
 
 

@@ -3,11 +3,15 @@ package com.codeit.hrbank.controller;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -192,6 +196,60 @@ class DepartmentControllerTest {
         expectError(result, ErrorCode.INVALID_REQUEST_BODY)
                 .andExpect(jsonPath("$.details").doesNotExist());
         verify(departmentService, never()).create(any());
+    }
+
+    @Test
+    @DisplayName("부서를 삭제하면 204와 빈 본문으로 응답하고 서비스에 id를 전달한다")
+    void deleteDepartment() throws Exception {
+        // when
+        ResultActions result = mockMvc.perform(delete(URL + "/1"));
+
+        // then
+        result.andExpect(status().isNoContent())
+                .andExpect(content().string(""));
+        verify(departmentService).delete(1L);
+    }
+
+    @Test
+    @DisplayName("서비스에서 부서 없음 예외가 발생하면 DEPARTMENT_NOT_FOUND의 상태 코드와 메시지로 응답한다")
+    void deleteWithNotFound() throws Exception {
+        // given
+        willThrow(new BusinessException(ErrorCode.DEPARTMENT_NOT_FOUND))
+                .given(departmentService).delete(1L);
+
+        // when
+        ResultActions result = mockMvc.perform(delete(URL + "/1"));
+
+        // then
+        expectError(result, ErrorCode.DEPARTMENT_NOT_FOUND)
+                .andExpect(jsonPath("$.details").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("서비스에서 소속 직원 존재 예외가 발생하면 DEPARTMENT_HAS_EMPLOYEES의 상태 코드와 메시지로 응답한다")
+    void deleteWithEmployees() throws Exception {
+        // given
+        willThrow(new BusinessException(ErrorCode.DEPARTMENT_HAS_EMPLOYEES))
+                .given(departmentService).delete(1L);
+
+        // when
+        ResultActions result = mockMvc.perform(delete(URL + "/1"));
+
+        // then
+        expectError(result, ErrorCode.DEPARTMENT_HAS_EMPLOYEES)
+                .andExpect(jsonPath("$.details").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("id가 숫자가 아니면 400 INVALID_TYPE_VALUE로 응답하고 서비스를 호출하지 않는다")
+    void deleteWithInvalidId() throws Exception {
+        // when
+        ResultActions result = mockMvc.perform(delete(URL + "/abc"));
+
+        // then
+        expectError(result, ErrorCode.INVALID_TYPE_VALUE)
+                .andExpect(jsonPath("$.details").value("id: abc"));
+        verify(departmentService, never()).delete(anyLong());
     }
 
     private ResultActions perform(String body) throws Exception {
