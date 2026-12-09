@@ -13,5 +13,8 @@ public interface DepartmentMapper {
     @Mapping(target = "employeeCount", constant = "0L")
     DepartmentDto toResponse(Department department);
 
+    DepartmentDto toResponse(Department department, long employeeCount);
+
     Department toEntity(DepartmentCreateRequest req);
+
 }

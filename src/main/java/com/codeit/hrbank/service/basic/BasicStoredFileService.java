@@ -9,16 +9,19 @@ import com.codeit.hrbank.service.StoredFileService;
 import com.codeit.hrbank.storage.FileStorage;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.nio.file.NoSuchFileException;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class StoredFileServiceImpl implements StoredFileService {
+public class BasicStoredFileService implements StoredFileService {
 
     private final FileStorage fileStorage;
     private final StoredFileRepository storedFileRepository;
@@ -55,5 +58,30 @@ public class StoredFileServiceImpl implements StoredFileService {
         } catch (IOException e) {
             throw new BusinessException(ErrorCode.FILE_DOWNLOAD_FAILED);
         }
+    }
+
+    @Override
+    @Transactional
+    public void delete(Long id) {
+        StoredFile storedFile = storedFileRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.FILE_NOT_FOUND));
+        String storagePath = storedFile.getStoragePath();
+        storedFileRepository.delete(storedFile);
+
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    fileStorage.delete(storagePath);
+                } catch (IOException e) {
+                    throw new UncheckedIOException("파일 삭제 실패: " + storagePath, e);
+                }
+            }
+        });
+    }
+
+    @Override
+    public void deleteTemporaryFile(String storagePath) throws IOException {
+        fileStorage.delete(storagePath);
     }
 }

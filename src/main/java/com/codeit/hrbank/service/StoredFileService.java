@@ -15,4 +15,6 @@ public interface StoredFileService {
             InputStream inputStream) throws IOException;
 
     FileDownloadDto download(Long id);
+    void delete(Long id);
+    void deleteTemporaryFile(String storagePath) throws IOException;
 }

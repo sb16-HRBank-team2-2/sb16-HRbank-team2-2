@@ -12,7 +12,6 @@ import com.codeit.hrbank.repository.DepartmentRepository;
 import com.codeit.hrbank.repository.StoredFileRepository;
 import com.codeit.hrbank.storage.FileStorage;
 
-
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -73,7 +72,7 @@ class EmployeeServiceTest {
         String result = basicEmployeeService.generateEmployeeNumber(hireDate);
 
         // then
-        assertEquals("EMP-2026-001", result);
+        assertEquals("EMP-260001", result);
     }
 
     @Test

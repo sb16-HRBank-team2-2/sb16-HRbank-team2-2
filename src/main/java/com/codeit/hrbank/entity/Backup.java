@@ -13,6 +13,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.Objects;
 
 @Entity
 @Table(name = "backup")
@@ -46,17 +47,33 @@ public class Backup {
 
   protected Backup() {}
 
-  // 새 백업은 작업자와 시작 시각을 기록하고 IN_PROGRESS 상태로 시작한다.
-  // 종료 시각은 백업이 끝난 뒤에 기록하므로 생성 시에는 비워 둔다.
-  private Backup(String worker, Instant startedAt) {
+  // 백업 이력의 공통 필드를 초기화한다. 결과 파일은 백업 실행 결과가 나온 뒤 연결한다.
+  private Backup(String worker, Instant startedAt, Instant endedAt, BackupStatus status) {
     this.worker = worker;
     this.startedAt = startedAt;
-    this.status = BackupStatus.IN_PROGRESS;
+    this.endedAt = endedAt;
+    this.status = status;
   }
 
-  // 호출부에서 새 백업을 시작한다는 의도가 드러나도록 생성 경로에 이름을 붙인다.
-  // 시각을 인자로 받으면 테스트에서 고정된 시작 시각을 사용할 수 있다.
+  // 진행 중인 이력은 아직 종료 시각이 없으므로 비워 둔다.
   public static Backup createInProgress(String worker, Instant startedAt) {
-    return new Backup(worker, startedAt);
+    return new Backup(worker, startedAt, null, BackupStatus.IN_PROGRESS);
+  }
+
+  // 변경이 없어 건너뛴 백업도 종료된 작업이므로 종료 시각을 기록한다.
+  // CSV를 생성하지 않는 상태이므로 결과 파일은 비워 둔다.
+  public static Backup createSkipped(String worker, Instant startedAt, Instant endedAt) {
+    return new Backup(
+        worker, startedAt, Objects.requireNonNull(endedAt, "endedAt"), BackupStatus.SKIPPED);
+  }
+
+  // 다음 백업에서 직원 변경 이력을 확인할 기준 시각을 제공한다.
+  public Instant getStartedAt() {
+    return startedAt;
+  }
+
+  // 백업 작업이 끝나면 이 ID로 같은 이력의 성공 또는 실패 상태를 갱신한다.
+  public Long getId() {
+    return id;
   }
 }
