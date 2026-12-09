@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.codeit.hrbank.entity.Department;
 import com.codeit.hrbank.entity.Employee;
+import com.codeit.hrbank.service.basic.BasicEmployeeCsvExportService;
 import jakarta.persistence.EntityManager;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -21,7 +22,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 // H2의 실제 직원 조회 쿼리와 CSV 출력 서비스를 함께 검증한다.
 @DataJpaTest(properties = {"spring.jpa.hibernate.ddl-auto=create-drop", "spring.sql.init.mode=never"})
-@Import(EmployeeCsvExportServiceImpl.class)
+@Import(BasicEmployeeCsvExportService.class)
 class EmployeeCsvExportServiceTest {
 
   private static final String HEADER =

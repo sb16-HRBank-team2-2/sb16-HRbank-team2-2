@@ -1,7 +1,8 @@
-package com.codeit.hrbank.service;
+package com.codeit.hrbank.service.basic;
 
 import com.codeit.hrbank.entity.Backup;
 import com.codeit.hrbank.repository.BackupRepository;
+import com.codeit.hrbank.service.BackupHistoryService;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -10,7 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
-public class BackupHistoryServiceImpl implements BackupHistoryService {
+public class BasicBackupHistoryService implements BackupHistoryService {
 
     private final BackupRepository backupRepository;
 

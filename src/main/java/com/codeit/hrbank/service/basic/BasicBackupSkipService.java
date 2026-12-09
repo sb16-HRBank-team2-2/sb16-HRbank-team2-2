@@ -1,5 +1,8 @@
-package com.codeit.hrbank.service;
+package com.codeit.hrbank.service.basic;
 
+import com.codeit.hrbank.service.BackupHistoryService;
+import com.codeit.hrbank.service.BackupRequirementService;
+import com.codeit.hrbank.service.BackupSkipService;
 import java.time.Instant;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -7,7 +10,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
-public class BackupSkipServiceImpl implements BackupSkipService {
+public class BasicBackupSkipService implements BackupSkipService {
 
   private final BackupRequirementService backupRequirementService;
   private final BackupHistoryService backupHistoryService;

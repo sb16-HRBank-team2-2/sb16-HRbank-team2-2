@@ -1,7 +1,9 @@
-package com.codeit.hrbank.service;
+package com.codeit.hrbank.service.basic;
 
 import com.codeit.hrbank.repository.EmployeeRepository;
 import com.codeit.hrbank.repository.EmployeeRepository.EmployeeCsvRow;
+import com.codeit.hrbank.service.EmployeeCsvExportService;
+import com.codeit.hrbank.service.EmployeeCsvWriter;
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -14,7 +16,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 @Service
-public class EmployeeCsvExportServiceImpl implements EmployeeCsvExportService {
+public class BasicEmployeeCsvExportService implements EmployeeCsvExportService {
 
   private static final int BATCH_SIZE = 500;
 
@@ -26,7 +28,7 @@ public class EmployeeCsvExportServiceImpl implements EmployeeCsvExportService {
   private final EmployeeRepository employeeRepository;
   private final EmployeeCsvWriter csvWriter = new EmployeeCsvWriter();
 
-  public EmployeeCsvExportServiceImpl(EmployeeRepository employeeRepository) {
+  public BasicEmployeeCsvExportService(EmployeeRepository employeeRepository) {
     this.employeeRepository = employeeRepository;
   }
 
@@ -49,7 +51,7 @@ public class EmployeeCsvExportServiceImpl implements EmployeeCsvExportService {
         csvWriter.writeRow(
             writer,
             Arrays.asList(
-                Objects.toString(row.getEmployeeNumber(), ""),
+                row.getEmployeeNumber(),
                 row.getName(),
                 row.getEmail(),
                 row.getDepartmentName(),

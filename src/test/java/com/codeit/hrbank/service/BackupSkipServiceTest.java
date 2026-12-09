@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.codeit.hrbank.service.basic.BasicBackupSkipService;
 import java.time.Instant;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -19,7 +20,7 @@ class BackupSkipServiceTest {
   private final BackupRequirementService requirementService = mock(BackupRequirementService.class);
   private final BackupHistoryService historyService = mock(BackupHistoryService.class);
   private final BackupSkipService skipService =
-      new BackupSkipServiceImpl(requirementService, historyService);
+      new BasicBackupSkipService(requirementService, historyService);
 
   @Test
   @DisplayName("변경이 없으면 생략 이력을 저장하고 저장된 ID를 반환한다")
