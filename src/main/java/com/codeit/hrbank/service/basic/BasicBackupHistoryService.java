@@ -38,13 +38,13 @@ public class BasicBackupHistoryService implements BackupHistoryService {
         return backupRepository.save(backup).getId();
     }
 
-    // 이미 저장된 이력과 파일을 찾아 같은 트랜잭션에서 완료 상태를 기록한다.
+    // 백업 행을 잠근 상태에서 확인하고 갱신해 같은 이력의 동시 완료를 직렬화한다.
     @Override
     @Transactional
     public BackupDto completeBackup(Long backupId, Long fileId, Instant endedAt) {
         Backup backup =
                 backupRepository
-                        .findById(backupId)
+                        .findByIdForUpdate(backupId)
                         .orElseThrow(() -> new BusinessException(ErrorCode.BACKUP_NOT_FOUND));
 
         StoredFile csvFile =

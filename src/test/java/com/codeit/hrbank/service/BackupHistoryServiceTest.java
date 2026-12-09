@@ -11,11 +11,15 @@ import com.codeit.hrbank.repository.BackupRepository;
 import com.codeit.hrbank.service.basic.BasicBackupHistoryService;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
@@ -152,13 +156,88 @@ class BackupHistoryServiceTest {
                 .isInstanceOf(IllegalStateException.class);
     }
 
+    @Test
+    @DisplayName("동시 완료 요청이 같은 백업의 최초 CSV 연결을 덮어쓰지 못한다")
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void protectsFirstCsvWhenCompletionRequestsOverlap() throws Exception {
+        Instant startedAt = Instant.parse("2026-12-09T03:00:00Z");
+        Instant endedAt = startedAt.plusSeconds(1);
+        ConcurrentCompletionFixture fixture = transactionTemplate.execute(transaction -> {
+            Backup backup = Backup.createInProgress("system", startedAt);
+            entityManager.persist(backup);
+            return new ConcurrentCompletionFixture(
+                    backup.getId(), persistCsv().getId(), persistCsv("test/second.csv").getId());
+        });
+        long backupId = fixture.backupId();
+        long firstFileId = fixture.firstFileId();
+        long secondFileId = fixture.secondFileId();
+        CountDownLatch firstCompletionReached = new CountDownLatch(1);
+        CountDownLatch allowFirstCommit = new CountDownLatch(1);
+
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            var first = executor.submit(() -> transactionTemplate.execute(transaction -> {
+                BackupDto result =
+                        backupHistoryService.completeBackup(backupId, firstFileId, endedAt);
+                firstCompletionReached.countDown();
+                // 아직 flush하지 않은 시점에도 완료 조회가 획득한 행 잠금이 유지돼야 한다.
+                await(allowFirstCommit);
+                return result;
+            }));
+
+            try {
+                await(firstCompletionReached);
+                // 테스트 연결에서만 대기 시간을 줄여 실제 잠금 경합을 검증한다.
+                assertThatThrownBy(() -> transactionTemplate.executeWithoutResult(transaction -> {
+                    entityManager.createNativeQuery("SET LOCK_TIMEOUT 350").executeUpdate();
+                    backupHistoryService.completeBackup(
+                            backupId, secondFileId, endedAt.plusSeconds(1));
+                })).isInstanceOf(PessimisticLockingFailureException.class);
+            } finally {
+                allowFirstCommit.countDown();
+            }
+
+            assertThat(first.get(10, TimeUnit.SECONDS).fileId()).isEqualTo(firstFileId);
+            assertThatThrownBy(
+                    () -> backupHistoryService.completeBackup(backupId, secondFileId, endedAt))
+                    .isInstanceOf(IllegalStateException.class);
+            transactionTemplate.executeWithoutResult(transaction -> {
+                Backup saved = entityManager.find(Backup.class, backupId);
+                assertThat(saved.getStatus()).isEqualTo(BackupStatus.COMPLETED);
+                assertThat(saved.getEndedAt()).isEqualTo(endedAt);
+                assertThat(saved.getStoredFile().getId()).isEqualTo(firstFileId);
+            });
+        } finally {
+            transactionTemplate.executeWithoutResult(transaction -> {
+                entityManager.remove(entityManager.getReference(Backup.class, backupId));
+                entityManager.flush();
+                entityManager.remove(entityManager.getReference(StoredFile.class, firstFileId));
+                entityManager.remove(entityManager.getReference(StoredFile.class, secondFileId));
+            });
+        }
+    }
+
+    private static void await(CountDownLatch signal) {
+        try {
+            assertThat(signal.await(10, TimeUnit.SECONDS)).isTrue();
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new AssertionError("동시 완료 테스트 대기가 중단됐습니다.", exception);
+        }
+    }
+
     // 실제 공통 저장 결과와 같은 파일 메타데이터를 준비해 연관관계를 검증한다.
     private StoredFile persistCsv() {
+        return persistCsv("test/complete.csv");
+    }
+
+    private StoredFile persistCsv(String storagePath) {
         StoredFile csv = new StoredFile(
-                "backup.csv", "text/csv", 20L, "test/complete.csv", StoredFile.Purpose.BACKUP_CSV);
+                "backup.csv", "text/csv", 20L, storagePath, StoredFile.Purpose.BACKUP_CSV);
         entityManager.persist(csv);
         return csv;
     }
 
     private record CompletionFixture(Long backupId, Long fileId) {}
+
+    private record ConcurrentCompletionFixture(Long backupId, Long firstFileId, Long secondFileId) {}
 }
