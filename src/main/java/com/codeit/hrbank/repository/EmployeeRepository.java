@@ -39,12 +39,12 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
       """)
   List<EmployeeCsvRow> findCsvRowsAfter(@Param("lastId") long lastId, Pageable pageable);
 
-  // 사번은 CSV에서 문자열로 출력하므로 현재 UUID 타입에 출력 코드가 의존하지 않는다.
+  // CSV에 필요한 컬럼만 조회해 직원 엔티티 전체를 로딩하지 않는다.
   interface EmployeeCsvRow {
 
     Long getId();
 
-    Object getEmployeeNumber();
+    String getEmployeeNumber();
 
     String getName();
 
