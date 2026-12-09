@@ -1,6 +1,9 @@
 package com.codeit.hrbank.service.basic;
 
+import com.codeit.hrbank.dto.request.ChangeLogSearchRequest;
 import com.codeit.hrbank.dto.response.ChangeLogDetailDto;
+import com.codeit.hrbank.dto.response.ChangeLogDto;
+import com.codeit.hrbank.dto.response.CursorPageResponse;
 import com.codeit.hrbank.entity.ChangeLog;
 import com.codeit.hrbank.entity.type.ChangeLogType;
 import com.codeit.hrbank.exception.BusinessException;
@@ -54,5 +57,30 @@ public class BasicChangeLogService implements ChangeLogService {
         ChangeLog changeLog = changeLogRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.CHANGE_LOG_NOT_FOUND));
         return changeLogMapper.toDetailDto(changeLog);
+    }
+
+    @Override
+    public CursorPageResponse<ChangeLogDto> search(ChangeLogSearchRequest request) {
+        request.validate();
+
+        List<ChangeLog> rows = changeLogRepository.searchByCursor(request);
+        boolean hasNext = rows.size() > request.size();
+        List<ChangeLog> page = hasNext ? rows.subList(0, request.size()) : rows;
+
+        String nextCursor = null;
+        Long nextIdAfter = null;
+        if (hasNext) {
+            ChangeLog last = page.get(page.size() - 1);
+            nextCursor = switch (request.resolveSortField()) {
+                case AT -> last.getAt().toString();
+                case IP_ADDRESS -> last.getIpAddress();
+            };
+            nextIdAfter = last.getId();
+        }
+
+        List<ChangeLogDto> content = page.stream().map(changeLogMapper::toDto).toList();
+        long totalElements = changeLogRepository.countByCondition(request);
+        return new CursorPageResponse<>(content, nextCursor, nextIdAfter, content.size(),
+                totalElements, hasNext);
     }
 }

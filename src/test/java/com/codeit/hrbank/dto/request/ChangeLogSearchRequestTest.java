@@ -21,6 +21,11 @@ class ChangeLogSearchRequestTest {
                 null, null, size, sortField, sortDirection);
     }
 
+    private ChangeLogSearchRequest cursorRequest(String cursor, Long idAfter) {
+        return new ChangeLogSearchRequest(null, null, null, null, null, null,
+                idAfter, cursor, null, null, null);
+    }
+
     @Test
     @DisplayName("값을 주지 않으면 size=10, sortField=at, sortDirection=desc가 기본값이다")
     void defaults() {
@@ -78,5 +83,36 @@ class ChangeLogSearchRequestTest {
         Instant now = Instant.parse("2026-12-09T00:00:00Z");
 
         assertDoesNotThrow(request(now, now, null, null, null)::validate);
+    }
+
+    @Test
+    @DisplayName("size가 1보다 작거나 100보다 크면 INVALID_INPUT_VALUE 예외가 발생한다")
+    void invalidSize() {
+        BusinessException tooSmall = assertThrows(BusinessException.class,
+                request(null, null, 0, null, null)::validate);
+        BusinessException tooLarge = assertThrows(BusinessException.class,
+                request(null, null, 101, null, null)::validate);
+
+        assertEquals(ErrorCode.INVALID_INPUT_VALUE, tooSmall.getErrorCode());
+        assertEquals(ErrorCode.INVALID_INPUT_VALUE, tooLarge.getErrorCode());
+        assertDoesNotThrow(request(null, null, 1, null, null)::validate);
+        assertDoesNotThrow(request(null, null, 100, null, null)::validate);
+    }
+
+    @Test
+    @DisplayName("cursor만 있고 idAfter가 없으면 INVALID_INPUT_VALUE 예외가 발생한다")
+    void cursorWithoutIdAfter() {
+        BusinessException ex = assertThrows(BusinessException.class,
+                cursorRequest("2026-12-08T00:00:00Z", null)::validate);
+
+        assertEquals(ErrorCode.INVALID_INPUT_VALUE, ex.getErrorCode());
+    }
+
+    @Test
+    @DisplayName("cursor와 idAfter를 함께 보내거나 idAfter만 보내면 통과한다")
+    void validCursorCombinations() {
+        assertDoesNotThrow(cursorRequest("2026-12-08T00:00:00Z", 8L)::validate);
+        assertDoesNotThrow(cursorRequest(null, 8L)::validate);
+        assertDoesNotThrow(cursorRequest(null, null)::validate);
     }
 }
