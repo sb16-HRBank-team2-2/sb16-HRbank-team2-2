@@ -20,6 +20,7 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.test.util.ReflectionTestUtils;
 
 // 정렬 값이 같은 이력이 페이지 경계에 걸려도 누락·중복 없이 끝까지 조회되는지 확인한다.
+// size=1로 넘기면 동률 그룹이 항상 페이지 사이에서 나뉘므로 id 보조 조건의 회귀를 잡을 수 있다.
 @DataJpaTest(
         properties = {"spring.jpa.hibernate.ddl-auto=create-drop", "spring.sql.init.mode=never"})
 class ChangeLogRepositoryCursorTest {
@@ -105,42 +106,49 @@ class ChangeLogRepositoryCursorTest {
     }
 
     @Test
-    @DisplayName("시각 내림차순으로 끝까지 넘기면 같은 시각의 이력도 누락·중복 없이 조회된다")
+    @DisplayName("시각 내림차순으로 한 건씩 끝까지 넘기면 같은 시각의 이력도 누락·중복 없이 조회된다")
     void pageThroughAtDesc() {
-        assertThat(pageThrough("at", "desc", 2, true)).containsExactly(r6, r5, r4, r3, r2, r1);
+        assertThat(pageThrough("at", "desc", 1, true)).containsExactly(r6, r5, r4, r3, r2, r1);
     }
 
     @Test
-    @DisplayName("시각 오름차순으로 끝까지 넘기면 같은 시각은 id 오름차순으로 조회된다")
+    @DisplayName("시각 오름차순으로 한 건씩 끝까지 넘기면 같은 시각은 id 오름차순으로 조회된다")
     void pageThroughAtAsc() {
-        assertThat(pageThrough("at", "asc", 2, true)).containsExactly(r1, r2, r3, r4, r5, r6);
+        assertThat(pageThrough("at", "asc", 1, true)).containsExactly(r1, r2, r3, r4, r5, r6);
     }
 
     @Test
-    @DisplayName("IP 오름차순으로 끝까지 넘기면 같은 IP의 이력도 누락·중복 없이 조회된다")
+    @DisplayName("IP 오름차순으로 한 건씩 끝까지 넘기면 같은 IP의 이력도 누락·중복 없이 조회된다")
     void pageThroughIpAsc() {
-        assertThat(pageThrough("ipAddress", "asc", 2, true))
+        assertThat(pageThrough("ipAddress", "asc", 1, true))
                 .containsExactly(r2, r5, r1, r4, r3, r6);
     }
 
     @Test
-    @DisplayName("IP 내림차순으로 끝까지 넘기면 같은 IP는 id 내림차순으로 조회된다")
+    @DisplayName("IP 내림차순으로 한 건씩 끝까지 넘기면 같은 IP는 id 내림차순으로 조회된다")
     void pageThroughIpDesc() {
-        assertThat(pageThrough("ipAddress", "desc", 4, true))
+        assertThat(pageThrough("ipAddress", "desc", 1, true))
                 .containsExactly(r6, r3, r4, r1, r5, r2);
     }
 
     @Test
-    @DisplayName("cursor 없이 idAfter만 보내도 IP 정렬에서 누락·중복 없이 조회된다")
+    @DisplayName("cursor 없이 idAfter만 보내도 IP 오름차순에서 누락·중복 없이 조회된다")
     void pageThroughIpAscWithIdAfterOnly() {
-        assertThat(pageThrough("ipAddress", "asc", 2, false))
+        assertThat(pageThrough("ipAddress", "asc", 1, false))
                 .containsExactly(r2, r5, r1, r4, r3, r6);
+    }
+
+    @Test
+    @DisplayName("cursor 없이 idAfter만 보내도 IP 내림차순에서 누락·중복 없이 조회된다")
+    void pageThroughIpDescWithIdAfterOnly() {
+        assertThat(pageThrough("ipAddress", "desc", 1, false))
+                .containsExactly(r6, r3, r4, r1, r5, r2);
     }
 
     @Test
     @DisplayName("cursor 없이 idAfter만 보내도 시각 정렬에서 누락·중복 없이 조회된다")
     void pageThroughAtDescWithIdAfterOnly() {
-        assertThat(pageThrough("at", "desc", 2, false))
+        assertThat(pageThrough("at", "desc", 1, false))
                 .containsExactly(r6, r5, r4, r3, r2, r1);
     }
 
@@ -162,5 +170,15 @@ class ChangeLogRepositoryCursorTest {
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.INVALID_CURSOR);
+    }
+
+    @Test
+    @DisplayName("idAfter 없이 cursor만 보내면 동률 누락을 막기 위해 INVALID_INPUT_VALUE 예외가 발생한다")
+    void cursorWithoutIdAfter() {
+        assertThatThrownBy(() -> changeLogRepository.searchByCursor(
+                request("ipAddress", "asc", 1, "10.0.0.1", null)))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.INVALID_INPUT_VALUE);
     }
 }
