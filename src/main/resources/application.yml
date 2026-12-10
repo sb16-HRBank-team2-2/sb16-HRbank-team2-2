@@ -33,4 +33,6 @@ logging:
 hrbank:
   storage:
     root-path: ${HRBANK_STORAGE_ROOT:./storage}
+  backup:
+    cron: "${HRBANK_BACKUP_CRON:0 0 * * * *}"
 
