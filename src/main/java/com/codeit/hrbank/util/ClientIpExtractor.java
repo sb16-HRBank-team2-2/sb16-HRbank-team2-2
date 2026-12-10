@@ -6,8 +6,15 @@ import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.regex.Pattern;
 
+/**
+ * 요청자 IP를 추출한다.
+ * 1. X-Real-IP: 배포 환경(Railway) 엣지 프록시가 클라이언트 값을 덮어써서 설정하므로 위조할 수 없다.
+ * 2. X-Forwarded-For: X-Real-IP가 없는 환경을 위한 대체 수단으로, 첫 번째 유효한 IP를 사용한다.
+ * 3. remoteAddr: 프록시가 없는 환경(로컬 등).
+ */
 public final class ClientIpExtractor {
 
+    private static final String X_REAL_IP = "X-Real-IP";
     private static final String X_FORWARDED_FOR = "X-Forwarded-For";
 
     private static final String IPV4_OCTET = "(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)";
@@ -21,6 +28,11 @@ public final class ClientIpExtractor {
     }
 
     public static String extract(HttpServletRequest request) {
+        String realIp = request.getHeader(X_REAL_IP);
+        if (realIp != null && isIpAddress(realIp.trim())) {
+            return realIp.trim();
+        }
+
         String forwardedFor = request.getHeader(X_FORWARDED_FOR);
         if (forwardedFor != null) {
             for (String candidate : forwardedFor.split(",")) {
