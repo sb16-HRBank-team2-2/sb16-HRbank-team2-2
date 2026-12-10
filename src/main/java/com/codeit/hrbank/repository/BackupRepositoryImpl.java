@@ -99,7 +99,7 @@ public class BackupRepositoryImpl implements BackupRepositoryCustom {
         content,
         last == null ? null : cursorValue(sortField, last),
         last == null ? null : last.getId(),
-        size,
+        content.size(),
         count == null ? 0L : count,
         hasNext);
   }

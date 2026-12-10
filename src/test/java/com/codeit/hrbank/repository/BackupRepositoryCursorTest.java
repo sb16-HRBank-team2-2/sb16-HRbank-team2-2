@@ -85,6 +85,38 @@ class BackupRepositoryCursorTest {
             exception -> assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.INVALID_CURSOR));
   }
 
+  // 마지막 페이지의 size는 요청 한도가 아니라 실제 남은 행 수를 반환해야 한다.
+  @Test
+  void reportsActualSizeOnPartialLastPage() {
+    var first =
+        repository.searchByCursor(
+            "system", null, null, null, SortField.STARTED_AT, SortDirection.DESC, null, null, 3);
+    var last =
+        repository.searchByCursor(
+            "system", null, null, null, SortField.STARTED_AT, SortDirection.DESC,
+            first.nextCursor(), first.nextIdAfter(), 3);
+
+    assertThat(first.hasNext()).isTrue();
+    assertThat(last.content()).extracting(Backup::getId).containsExactly(firstId);
+    assertThat(last.size()).isEqualTo(1);
+    assertThat(last.totalElements()).isEqualTo(4);
+    assertThat(last.hasNext()).isFalse();
+  }
+
+  // 마지막 행 이후에는 검색 전체 건수가 있어도 현재 페이지 크기는 0이다.
+  @Test
+  void reportsZeroSizeOnEmptyPage() {
+    var result =
+        repository.searchByCursor(
+            "system", null, null, null, SortField.STARTED_AT, SortDirection.DESC,
+            BASE.toString(), firstId, 3);
+
+    assertThat(result.content()).isEmpty();
+    assertThat(result.size()).isZero();
+    assertThat(result.totalElements()).isEqualTo(4);
+    assertThat(result.hasNext()).isFalse();
+  }
+
   // 응답 커서를 그대로 다시 보내며 각 페이지의 행과 필터 적용 후 전체 건수를 확인한다.
   private void assertPages(SortField field, SortDirection direction, List<Long> expectedIds) {
     String cursor = null;
