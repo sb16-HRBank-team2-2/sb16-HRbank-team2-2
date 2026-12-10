@@ -1,6 +1,8 @@
 package com.codeit.hrbank.entity;
 
 import com.codeit.hrbank.entity.type.EmployeeStatus;
+import com.codeit.hrbank.exception.BusinessException;
+import com.codeit.hrbank.exception.ErrorCode;
 
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
@@ -107,13 +109,16 @@ public class Employee {
     }
 
     /**
-     * 퇴사로 바뀌면 퇴사일을 오늘로 기록하고, 다른 상태로 바뀌면 퇴사일을 비운다.
+     * 퇴사로 바뀌면 퇴사일을 오늘로 기록한다.
+     * 과거 인원 통계가 바뀌지 않도록 퇴사한 직원은 다른 상태로 되돌릴 수 없다.
      */
     private void changeStatus(EmployeeStatus status) {
+        if (this.status == EmployeeStatus.RESIGNED && status != EmployeeStatus.RESIGNED) {
+            throw new BusinessException(ErrorCode.INVALID_EMPLOYEE_STATUS,
+                    "퇴사한 직원은 다른 상태로 변경할 수 없습니다. 재입사는 새 직원으로 등록해주세요.");
+        }
         if (status == EmployeeStatus.RESIGNED && this.status != EmployeeStatus.RESIGNED) {
             this.resignedAt = LocalDate.now();
-        } else if (status != EmployeeStatus.RESIGNED) {
-            this.resignedAt = null;
         }
         this.status = status;
     }
