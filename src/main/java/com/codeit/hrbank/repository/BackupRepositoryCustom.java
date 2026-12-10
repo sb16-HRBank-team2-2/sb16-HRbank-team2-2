@@ -1,5 +1,6 @@
 package com.codeit.hrbank.repository;
 
+import com.codeit.hrbank.dto.response.CursorPageResponse;
 import com.codeit.hrbank.entity.Backup;
 import com.codeit.hrbank.entity.type.BackupStatus;
 import java.time.Instant;
@@ -33,4 +34,16 @@ public interface BackupRepositoryCustom {
             BackupStatus status,
             SortField sortField,
             SortDirection sortDirection);
+
+    // 기존 검색·정렬 조건을 적용한 뒤 이전 페이지의 마지막 행 다음부터 조회한다.
+    CursorPageResponse<Backup> searchByCursor(
+            String worker,
+            Instant startedAtFrom,
+            Instant startedAtTo,
+            BackupStatus status,
+            SortField sortField,
+            SortDirection sortDirection,
+            String cursor,
+            Long idAfter,
+            int size);
 }
