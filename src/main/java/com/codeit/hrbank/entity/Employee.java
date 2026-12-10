@@ -80,4 +80,45 @@ public class Employee {
         this.hireDate = hireDate;
         this.storedFile = storedFile;
     }
+
+    /**
+     * 값이 있는 항목만 변경한다. null인 항목은 기존 값을 유지한다.
+     */
+    public void update(String name, String email, Department department, String position,
+                       LocalDate hireDate, EmployeeStatus status) {
+        if (name != null) {
+            this.name = name;
+        }
+        if (email != null) {
+            this.email = email;
+        }
+        if (department != null) {
+            this.department = department;
+        }
+        if (position != null) {
+            this.position = position;
+        }
+        if (hireDate != null) {
+            this.hireDate = hireDate;
+        }
+        if (status != null) {
+            changeStatus(status);
+        }
+    }
+
+    /**
+     * 퇴사로 바뀌면 퇴사일을 오늘로 기록하고, 다른 상태로 바뀌면 퇴사일을 비운다.
+     */
+    private void changeStatus(EmployeeStatus status) {
+        if (status == EmployeeStatus.RESIGNED && this.status != EmployeeStatus.RESIGNED) {
+            this.resignedAt = LocalDate.now();
+        } else if (status != EmployeeStatus.RESIGNED) {
+            this.resignedAt = null;
+        }
+        this.status = status;
+    }
+
+    public void changeProfile(StoredFile storedFile) {
+        this.storedFile = storedFile;
+    }
 }
