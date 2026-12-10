@@ -34,6 +34,24 @@ class NullOrNotBlankValidatorTest {
     }
 
     @Test
+    @DisplayName("줄바꿈 없는 유니코드 공백만 있는 값은 거부한다")
+    void nonBreakingSpaceOnlyIsInvalid() {
+        assertFalse(validator.isValid("\u00A0", null));
+        assertFalse(validator.isValid("\u2007", null));
+        assertFalse(validator.isValid("\u202F", null));
+        assertFalse(validator.isValid(" \u00A0\u3000 ", null));
+    }
+
+    @Test
+    @DisplayName("폭 없는 서식 문자만 있는 값은 거부하고, 글자와 섞이면 통과한다")
+    void formatCharacterOnlyIsInvalid() {
+        assertFalse(validator.isValid("\u200B", null));
+        assertFalse(validator.isValid("\uFEFF\u200B", null));
+        assertTrue(validator.isValid("김\u200B철수", null));
+        assertTrue(validator.isValid("김\u00A0철수", null));
+    }
+
+    @Test
     @DisplayName("줄바꿈이 포함된 값은 거부한다")
     void newlineIsInvalid() {
         assertFalse(validator.isValid("김\n철수", null));
