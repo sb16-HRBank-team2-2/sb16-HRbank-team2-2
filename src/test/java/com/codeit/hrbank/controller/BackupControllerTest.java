@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.codeit.hrbank.dto.response.BackupDto;
 import com.codeit.hrbank.entity.type.BackupStatus;
+import com.codeit.hrbank.exception.BusinessException;
 import com.codeit.hrbank.exception.ErrorCode;
 import com.codeit.hrbank.exception.GlobalExceptionHandler;
 import com.codeit.hrbank.service.BackupQueryService;
@@ -84,5 +85,17 @@ class BackupControllerTest {
 
   private BackupDto backup(BackupStatus status, Long fileId) {
     return new BackupDto(10L, CLIENT_IP, STARTED_AT, STARTED_AT.plusSeconds(1), status, fileId);
+  }
+
+  // 공통 서비스의 충돌 예외가 수동 API에서 409로 매핑되는지 검증한다.
+  @Test
+  void returnsConflictWhenBackupIsAlreadyRunning() throws Exception {
+    given(backupService.runBackup(CLIENT_IP))
+        .willThrow(new BusinessException(ErrorCode.BACKUP_ALREADY_IN_PROGRESS));
+
+    mockMvc.perform(post(URL).header("X-Forwarded-For", CLIENT_IP))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.status").value(409))
+        .andExpect(jsonPath("$.message").value(ErrorCode.BACKUP_ALREADY_IN_PROGRESS.getMessage()));
   }
 }
