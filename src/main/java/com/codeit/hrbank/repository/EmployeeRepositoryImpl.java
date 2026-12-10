@@ -46,11 +46,14 @@ public class EmployeeRepositoryImpl implements EmployeeRepositoryCustom {
         boolean ascending = "asc".equals(pageRequest.sortDirection());
 
         // 사용자가 선택한 필드(sortBy)의 정렬 규칙 만들기
+        // OrderSpecifier : 정렬할 대상(필드나 표현식)과 정렬 방향을 담는 클래스
         OrderSpecifier<?> sort = switch (pageRequest.sortBy()) {
-            case "name" -> ascending ? employee.name.asc() : employee.name.desc();
-            case "employeeNumber" -> ascending
-                    ? employee.employeeNumber.asc() : employee.employeeNumber.desc();
-            case "hireDate" -> ascending ? employee.hireDate.asc() : employee.hireDate.desc();
+            case "name" ->
+                    ascending ? employee.name.asc() : employee.name.desc();
+            case "employeeNumber" ->
+                    ascending ? employee.employeeNumber.asc() : employee.employeeNumber.desc();
+            case "hireDate" ->
+                    ascending ? employee.hireDate.asc() : employee.hireDate.desc();
             default -> throw new IllegalArgumentException("지원하지 않는 정렬 기준입니다.");
         };
 
@@ -64,7 +67,7 @@ public class EmployeeRepositoryImpl implements EmployeeRepositoryCustom {
         boolean hasCursor = StringUtils.hasText(cursor); // null, 공백 = false
         boolean hasIdAfter = idAfter != null; // ID가 들어왔으면 true
 
-        if (hasCursor != hasIdAfter) {
+        if (hasCursor != hasIdAfter) { // 정렬값이나 ID 둘 중 하나라도 없으면 안됨
             throw new BusinessException(ErrorCode.INVALID_CURSOR,
                     "cursor와 idAfter는 함께 전달해야 합니다.");
         }
@@ -96,9 +99,22 @@ public class EmployeeRepositoryImpl implements EmployeeRepositoryCustom {
                 .fetch();
     }
 
+    @Override
+    public long countBySearchConditions(EmployeeSearchRequest request) {
+        QEmployee employee = QEmployee.employee;
+
+        Long count = queryFactory.select(employee.id.count())
+                .from(employee)
+                .where(conditions(request))
+                .fetchOne();
+
+        return count == null ? 0L : count;
+    }
+
     private BooleanBuilder conditions (EmployeeSearchRequest request) {
 
         QEmployee employee = QEmployee.employee;
+        // BooleanBuilder : WHERE 절에 조건을 하나씩 모으는 객체
         BooleanBuilder conditions = new BooleanBuilder();
 
         // StringUtils.hasText : 공백 이외의 글자가 있으면 true
@@ -141,20 +157,23 @@ public class EmployeeRepositoryImpl implements EmployeeRepositoryCustom {
         return conditions;
     }
 
-
+    // Comparable<T> : 순서 비교를 위한 인터페이스
+    // BooleanExpression : DB의 각 행이 조건을 만족하는지 판단하는 식
     private <T extends Comparable<?>> BooleanExpression afterCursor(
-            ComparableExpression<T> field,
-            T cursorValue,
-            boolean ascending,
-            BooleanExpression idAfterCondition
+            ComparableExpression<T> field, // 비교할 직원 필드, ex) employee.name
+            T cursorValue, // 이전 페이지 마지막 직원의 해당 필드 값
+            boolean ascending, // 정렬 기준(오름, 내림)
+            BooleanExpression idAfterCondition // 정렬값이 같을 때 ID 조건
     ) {
         BooleanExpression afterValue = ascending
-                ? field.gt(cursorValue)
-                : field.lt(cursorValue);
+                ? field.gt(cursorValue)     // field보다 큰값
+                : field.lt(cursorValue);    // field보다 작은값
 
+        // 정렬값이 뒤에 있는 행을 고름 (정렬값, ID 정렬기준)
         return afterValue.or(field.eq(cursorValue).and(idAfterCondition));
     }
 
+    // 입사일 String -> LocalDate 변환
     private LocalDate parseHireDateCursor(String cursor) {
         try {
             return LocalDate.parse(cursor);
