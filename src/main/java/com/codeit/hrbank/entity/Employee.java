@@ -122,8 +122,4 @@ public class Employee {
         }
         this.status = status;
     }
-
-    public void changeProfile(StoredFile storedFile) {
-        this.storedFile = storedFile;
-    }
 }

@@ -84,8 +84,8 @@ public class BasicEmployeeService implements EmployeeService {
 
     @Override
     @Transactional
-    public EmployeeDto update(Long id, EmployeeUpdateRequest request, MultipartFile profile,
-                              String ipAddress) {
+    public EmployeeDto update(Long id, EmployeeUpdateRequest request, String ipAddress) {
+        // 동시 수정이 서로의 변경을 덮어쓰지 않도록 직원 행을 잠그고 조회한다.
         Employee employee = employeeRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.EMPLOYEE_NOT_FOUND));
 
@@ -103,7 +103,6 @@ public class BasicEmployeeService implements EmployeeService {
                 request.hireDate(),
                 request.status()
         );
-        replaceProfile(employee, profile);
 
         changeLogService.record(ChangeLogType.UPDATED, before, Snapshot.from(employee),
                 request.memo(), ipAddress);
@@ -154,8 +153,6 @@ public class BasicEmployeeService implements EmployeeService {
         } catch (IOException e) {
             throw new BusinessException(ErrorCode.FILE_UPLOAD_FAILED);
         }
-        // 이후 메타데이터 저장이나 다른 처리에서 롤백되면 방금 저장한 파일을 지운다.
-        deleteFileOnRollback(storagePath);
 
         StoredFile storedFile = new StoredFile(
                 profile.getOriginalFilename(),
@@ -166,58 +163,6 @@ public class BasicEmployeeService implements EmployeeService {
         );
 
         return storedFileRepository.save(storedFile);
-    }
-
-    // 새 프로필이 오면 교체하고, 기존 프로필 메타데이터와 파일을 정리한다.
-    private void replaceProfile(Employee employee, MultipartFile profile) {
-        StoredFile newProfile = saveProfile(profile);
-        if (newProfile == null) {
-            return;
-        }
-        StoredFile oldProfile = employee.getStoredFile();
-        employee.changeProfile(newProfile);
-
-        if (oldProfile != null) {
-            storedFileRepository.delete(oldProfile);
-            deleteFileAfterCommit(oldProfile.getStoragePath());
-        }
-    }
-
-    // 트랜잭션이 커밋된 뒤에 파일을 지운다. 롤백되면 기존 파일은 그대로 남는다.
-    private void deleteFileAfterCommit(String storagePath) {
-        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
-            deleteFileQuietly(storagePath);
-            return;
-        }
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                deleteFileQuietly(storagePath);
-            }
-        });
-    }
-
-    // 트랜잭션이 롤백되면 이번 요청에서 새로 저장한 파일을 지운다.
-    private void deleteFileOnRollback(String storagePath) {
-        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
-            return;
-        }
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCompletion(int status) {
-                if (status == STATUS_ROLLED_BACK) {
-                    deleteFileQuietly(storagePath);
-                }
-            }
-        });
-    }
-
-    private void deleteFileQuietly(String storagePath) {
-        try {
-            fileStorage.delete(storagePath);
-        } catch (IOException e) {
-            log.warn("프로필 파일 삭제에 실패했습니다. storagePath={}", storagePath, e);
-        }
     }
 
     // 저장 직후 직원의 정보 저장하기

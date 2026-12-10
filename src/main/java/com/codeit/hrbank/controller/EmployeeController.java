@@ -45,15 +45,15 @@ public class EmployeeController {
         return ResponseEntity.ok().body(response);
     }
 
+    // 프로필 이미지 교체는 #36에서 처리한다.
     @PatchMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<EmployeeDto> updateEmployee(
             @PathVariable Long id,
             @Valid @RequestPart("employee") EmployeeUpdateRequest request,
-            @RequestPart(value = "profile", required = false) MultipartFile profile,
             HttpServletRequest httpRequest
     ) {
         String ipAddress = ClientIpExtractor.extract(httpRequest);
-        EmployeeDto response = employeeService.update(id, request, profile, ipAddress);
+        EmployeeDto response = employeeService.update(id, request, ipAddress);
         return ResponseEntity.ok(response);
     }
 }
