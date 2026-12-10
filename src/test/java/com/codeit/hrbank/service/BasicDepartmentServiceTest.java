@@ -3,6 +3,7 @@ package com.codeit.hrbank.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -21,6 +22,7 @@ import com.codeit.hrbank.dto.request.DepartmentUpdateRequest;
 import com.codeit.hrbank.dto.response.CursorPageResponse;
 import com.codeit.hrbank.dto.response.DepartmentDto;
 import com.codeit.hrbank.entity.Department;
+import com.codeit.hrbank.entity.type.DepartmentSortField;
 import com.codeit.hrbank.exception.BusinessException;
 import com.codeit.hrbank.exception.ErrorCode;
 import com.codeit.hrbank.mapper.DepartmentMapperImpl;
@@ -35,7 +37,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.Limit;
 import org.springframework.test.util.ReflectionTestUtils;
 
 /**
@@ -277,59 +278,51 @@ class BasicDepartmentServiceTest {
     }
 
     @Test
-    @DisplayName("설립일 오름차순이면 searchOrderByEstablishedDateAsc를 size + 1 limit으로 호출하고 다른 검색 메서드는 호출하지 않는다")
+    @DisplayName("설립일 오름차순이면 설립일 정렬 필드와 오름차순, size + 1 limit으로 searchByCursor를 호출하고 다른 조건으로는 조회하지 않는다")
     void searchRoutesToEstablishedDateAsc() {
         // when
         departmentService.search(null, null, null, 10, "establishedDate", "asc");
 
         // then
-        verify(departmentRepository, times(1))
-                .searchOrderByEstablishedDateAsc(isNull(), isNull(), isNull(), eq(Limit.of(11)));
-        verify(departmentRepository, never()).searchOrderByEstablishedDateDesc(any(), any(), any(), any());
-        verify(departmentRepository, never()).searchOrderByNameAsc(any(), any(), any(), any());
-        verify(departmentRepository, never()).searchOrderByNameDesc(any(), any(), any(), any());
+        verify(departmentRepository, times(1)).searchByCursor(
+                isNull(), eq(DepartmentSortField.ESTABLISHED_DATE), eq(true), isNull(), isNull(), eq(11L));
+        verify(departmentRepository, times(1)).searchByCursor(any(), any(), anyBoolean(), any(), any(), anyLong());
     }
 
     @Test
-    @DisplayName("설립일 내림차순(대문자 DESC)이면 searchOrderByEstablishedDateDesc를 size + 1 limit으로 호출한다")
+    @DisplayName("설립일 내림차순(대문자 DESC)이면 설립일 정렬 필드와 내림차순, size + 1 limit으로 searchByCursor를 호출한다")
     void searchRoutesToEstablishedDateDesc() {
         // when
         departmentService.search(null, null, null, 5, "establishedDate", "DESC");
 
         // then
-        verify(departmentRepository, times(1))
-                .searchOrderByEstablishedDateDesc(isNull(), isNull(), isNull(), eq(Limit.of(6)));
-        verify(departmentRepository, never()).searchOrderByEstablishedDateAsc(any(), any(), any(), any());
-        verify(departmentRepository, never()).searchOrderByNameAsc(any(), any(), any(), any());
-        verify(departmentRepository, never()).searchOrderByNameDesc(any(), any(), any(), any());
+        verify(departmentRepository, times(1)).searchByCursor(
+                isNull(), eq(DepartmentSortField.ESTABLISHED_DATE), eq(false), isNull(), isNull(), eq(6L));
+        verify(departmentRepository, times(1)).searchByCursor(any(), any(), anyBoolean(), any(), any(), anyLong());
     }
 
     @Test
-    @DisplayName("이름 오름차순이면 searchOrderByNameAsc를 size + 1 limit으로 호출한다")
+    @DisplayName("이름 오름차순이면 이름 정렬 필드와 오름차순, size + 1 limit으로 searchByCursor를 호출한다")
     void searchRoutesToNameAsc() {
         // when
         departmentService.search(null, null, null, 3, "name", "asc");
 
         // then
-        verify(departmentRepository, times(1))
-                .searchOrderByNameAsc(isNull(), isNull(), isNull(), eq(Limit.of(4)));
-        verify(departmentRepository, never()).searchOrderByNameDesc(any(), any(), any(), any());
-        verify(departmentRepository, never()).searchOrderByEstablishedDateAsc(any(), any(), any(), any());
-        verify(departmentRepository, never()).searchOrderByEstablishedDateDesc(any(), any(), any(), any());
+        verify(departmentRepository, times(1)).searchByCursor(
+                isNull(), eq(DepartmentSortField.NAME), eq(true), isNull(), isNull(), eq(4L));
+        verify(departmentRepository, times(1)).searchByCursor(any(), any(), anyBoolean(), any(), any(), anyLong());
     }
 
     @Test
-    @DisplayName("이름 내림차순이면 searchOrderByNameDesc를 size + 1 limit으로 호출한다")
+    @DisplayName("이름 내림차순이면 이름 정렬 필드와 내림차순, size + 1 limit으로 searchByCursor를 호출한다")
     void searchRoutesToNameDesc() {
         // when
         departmentService.search(null, null, null, 1, "name", "desc");
 
         // then
-        verify(departmentRepository, times(1))
-                .searchOrderByNameDesc(isNull(), isNull(), isNull(), eq(Limit.of(2)));
-        verify(departmentRepository, never()).searchOrderByNameAsc(any(), any(), any(), any());
-        verify(departmentRepository, never()).searchOrderByEstablishedDateAsc(any(), any(), any(), any());
-        verify(departmentRepository, never()).searchOrderByEstablishedDateDesc(any(), any(), any(), any());
+        verify(departmentRepository, times(1)).searchByCursor(
+                isNull(), eq(DepartmentSortField.NAME), eq(false), isNull(), isNull(), eq(2L));
+        verify(departmentRepository, times(1)).searchByCursor(any(), any(), anyBoolean(), any(), any(), anyLong());
     }
 
     @Test
@@ -339,7 +332,8 @@ class BasicDepartmentServiceTest {
         List<DepartmentDto> rows = List.of(
                 dto(1L, "개발팀", LocalDate.of(2020, 3, 1), 3L),
                 dto(2L, "기획팀", LocalDate.of(2021, 7, 15), 0L));
-        given(departmentRepository.searchOrderByEstablishedDateAsc(null, null, null, Limit.of(3)))
+        given(departmentRepository.searchByCursor(
+                null, DepartmentSortField.ESTABLISHED_DATE, true, null, null, 3L))
                 .willReturn(rows);
         given(departmentRepository.countByKeyword(null)).willReturn(7L);
 
@@ -360,7 +354,7 @@ class BasicDepartmentServiceTest {
     @DisplayName("조회 결과가 없으면 빈 content, size 0, hasNext false로 응답한다")
     void searchEmpty() {
         // given
-        given(departmentRepository.searchOrderByNameAsc(null, null, null, Limit.of(11)))
+        given(departmentRepository.searchByCursor(null, DepartmentSortField.NAME, true, null, null, 11L))
                 .willReturn(List.of());
         given(departmentRepository.countByKeyword(null)).willReturn(0L);
 
@@ -384,7 +378,8 @@ class BasicDepartmentServiceTest {
         DepartmentDto first = dto(4L, "개발팀", LocalDate.of(2020, 3, 1), 3L);
         DepartmentDto second = dto(2L, "기획팀", LocalDate.of(2021, 7, 15), 0L);
         DepartmentDto extra = dto(9L, "인사팀", LocalDate.of(2022, 1, 10), 1L);
-        given(departmentRepository.searchOrderByEstablishedDateAsc(null, null, null, Limit.of(3)))
+        given(departmentRepository.searchByCursor(
+                null, DepartmentSortField.ESTABLISHED_DATE, true, null, null, 3L))
                 .willReturn(List.of(first, second, extra));
         given(departmentRepository.countByKeyword(null)).willReturn(5L);
 
@@ -408,7 +403,7 @@ class BasicDepartmentServiceTest {
         DepartmentDto first = dto(7L, "인사팀", LocalDate.of(2022, 1, 10), 1L);
         DepartmentDto second = dto(3L, "기획팀", LocalDate.of(2021, 7, 15), 0L);
         DepartmentDto extra = dto(5L, "개발팀", LocalDate.of(2020, 3, 1), 3L);
-        given(departmentRepository.searchOrderByNameDesc(null, null, null, Limit.of(3)))
+        given(departmentRepository.searchByCursor(null, DepartmentSortField.NAME, false, null, null, 3L))
                 .willReturn(List.of(first, second, extra));
         given(departmentRepository.countByKeyword(null)).willReturn(3L);
 
@@ -432,8 +427,9 @@ class BasicDepartmentServiceTest {
         departmentService.search(null, 5L, "2020-03-01", 10, "establishedDate", "asc");
 
         // then
-        verify(departmentRepository, times(1)).searchOrderByEstablishedDateAsc(
-                isNull(), eq(LocalDate.of(2020, 3, 1)), eq(5L), eq(Limit.of(11)));
+        verify(departmentRepository, times(1)).searchByCursor(
+                isNull(), eq(DepartmentSortField.ESTABLISHED_DATE), eq(true),
+                eq(LocalDate.of(2020, 3, 1)), eq(5L), eq(11L));
     }
 
     @Test
@@ -443,8 +439,8 @@ class BasicDepartmentServiceTest {
         departmentService.search(null, 5L, "기획팀", 10, "name", "asc");
 
         // then
-        verify(departmentRepository, times(1)).searchOrderByNameAsc(
-                isNull(), eq("기획팀"), eq(5L), eq(Limit.of(11)));
+        verify(departmentRepository, times(1)).searchByCursor(
+                isNull(), eq(DepartmentSortField.NAME), eq(true), eq("기획팀"), eq(5L), eq(11L));
     }
 
     @Test
@@ -458,8 +454,8 @@ class BasicDepartmentServiceTest {
                 departmentService.search("  개발  ", null, null, 10, "establishedDate", "asc");
 
         // then
-        verify(departmentRepository, times(1)).searchOrderByEstablishedDateAsc(
-                eq("개발"), isNull(), isNull(), eq(Limit.of(11)));
+        verify(departmentRepository, times(1)).searchByCursor(
+                eq("개발"), eq(DepartmentSortField.ESTABLISHED_DATE), eq(true), isNull(), isNull(), eq(11L));
         verify(departmentRepository, times(1)).countByKeyword("개발");
         assertThat(result.totalElements()).isEqualTo(1L);
     }
@@ -471,8 +467,8 @@ class BasicDepartmentServiceTest {
         departmentService.search("   ", null, null, 10, "establishedDate", "asc");
 
         // then
-        verify(departmentRepository, times(1)).searchOrderByEstablishedDateAsc(
-                isNull(), isNull(), isNull(), eq(Limit.of(11)));
+        verify(departmentRepository, times(1)).searchByCursor(
+                isNull(), eq(DepartmentSortField.ESTABLISHED_DATE), eq(true), isNull(), isNull(), eq(11L));
         verify(departmentRepository, times(1)).countByKeyword(isNull());
     }
 
@@ -547,10 +543,7 @@ class BasicDepartmentServiceTest {
     }
 
     private void verifyNoSearch() {
-        verify(departmentRepository, never()).searchOrderByEstablishedDateAsc(any(), any(), any(), any());
-        verify(departmentRepository, never()).searchOrderByEstablishedDateDesc(any(), any(), any(), any());
-        verify(departmentRepository, never()).searchOrderByNameAsc(any(), any(), any(), any());
-        verify(departmentRepository, never()).searchOrderByNameDesc(any(), any(), any(), any());
+        verify(departmentRepository, never()).searchByCursor(any(), any(), anyBoolean(), any(), any(), anyLong());
         verify(departmentRepository, never()).countByKeyword(any());
     }
 }

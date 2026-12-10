@@ -12,13 +12,13 @@ import java.util.function.Function;
 import com.codeit.hrbank.dto.response.DepartmentDto;
 import com.codeit.hrbank.entity.Department;
 import com.codeit.hrbank.entity.Employee;
+import com.codeit.hrbank.entity.type.DepartmentSortField;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
-import org.springframework.data.domain.Limit;
 import org.springframework.test.util.ReflectionTestUtils;
 
 /**
@@ -45,10 +45,11 @@ class DepartmentRepositorySearchTest {
         flushAndClear();
 
         // when
-        List<DepartmentDto> page1 = departmentRepository.searchOrderByEstablishedDateAsc(
-                null, null, null, Limit.of(3));
-        List<DepartmentDto> page2 = departmentRepository.searchOrderByEstablishedDateAsc(
-                null, LocalDate.of(2020, 2, 1), sameDateA.getId(), Limit.of(3));
+        List<DepartmentDto> page1 = departmentRepository.searchByCursor(
+                null, DepartmentSortField.ESTABLISHED_DATE, true, null, null, 3);
+        List<DepartmentDto> page2 = departmentRepository.searchByCursor(
+                null, DepartmentSortField.ESTABLISHED_DATE, true,
+                LocalDate.of(2020, 2, 1), sameDateA.getId(), 3);
 
         // then
         assertThat(page1).extracting(DepartmentDto::id)
@@ -68,8 +69,9 @@ class DepartmentRepositorySearchTest {
 
         // when
         List<Long> actual = traverse(
-                (cursor, idAfter, limit) -> departmentRepository.searchOrderByEstablishedDateAsc(
-                        null, cursor == null ? null : LocalDate.parse(cursor), idAfter, limit),
+                (cursor, idAfter, limit) -> departmentRepository.searchByCursor(
+                        null, DepartmentSortField.ESTABLISHED_DATE, true,
+                        cursor == null ? null : LocalDate.parse(cursor), idAfter, limit),
                 dto -> dto.establishedDate().toString());
 
         // then
@@ -88,8 +90,9 @@ class DepartmentRepositorySearchTest {
 
         // when
         List<Long> actual = traverse(
-                (cursor, idAfter, limit) -> departmentRepository.searchOrderByEstablishedDateDesc(
-                        null, cursor == null ? null : LocalDate.parse(cursor), idAfter, limit),
+                (cursor, idAfter, limit) -> departmentRepository.searchByCursor(
+                        null, DepartmentSortField.ESTABLISHED_DATE, false,
+                        cursor == null ? null : LocalDate.parse(cursor), idAfter, limit),
                 dto -> dto.establishedDate().toString());
 
         // then
@@ -107,8 +110,8 @@ class DepartmentRepositorySearchTest {
 
         // when
         List<Long> actual = traverse(
-                (cursor, idAfter, limit) -> departmentRepository.searchOrderByNameAsc(
-                        null, cursor, idAfter, limit),
+                (cursor, idAfter, limit) -> departmentRepository.searchByCursor(
+                        null, DepartmentSortField.NAME, true, cursor, idAfter, limit),
                 DepartmentDto::name);
 
         // then
@@ -127,8 +130,8 @@ class DepartmentRepositorySearchTest {
 
         // when
         List<Long> actual = traverse(
-                (cursor, idAfter, limit) -> departmentRepository.searchOrderByNameDesc(
-                        null, cursor, idAfter, limit),
+                (cursor, idAfter, limit) -> departmentRepository.searchByCursor(
+                        null, DepartmentSortField.NAME, false, cursor, idAfter, limit),
                 DepartmentDto::name);
 
         // then
@@ -147,8 +150,9 @@ class DepartmentRepositorySearchTest {
         flushAndClear();
 
         // when
-        List<DepartmentDto> result = departmentRepository.searchOrderByEstablishedDateDesc(
-                null, LocalDate.of(2020, 2, 1), sameDateC.getId(), Limit.of(10));
+        List<DepartmentDto> result = departmentRepository.searchByCursor(
+                null, DepartmentSortField.ESTABLISHED_DATE, false,
+                LocalDate.of(2020, 2, 1), sameDateC.getId(), 10);
 
         // then
         assertThat(result).extracting(DepartmentDto::id)
@@ -167,8 +171,8 @@ class DepartmentRepositorySearchTest {
         flushAndClear();
 
         // when
-        List<DepartmentDto> result = departmentRepository.searchOrderByNameDesc(
-                null, "라팀", ra.getId(), Limit.of(10));
+        List<DepartmentDto> result = departmentRepository.searchByCursor(
+                null, DepartmentSortField.NAME, false, "라팀", ra.getId(), 10);
 
         // then
         assertThat(result).extracting(DepartmentDto::id)
@@ -185,8 +189,8 @@ class DepartmentRepositorySearchTest {
         flushAndClear();
 
         // when
-        List<DepartmentDto> result = departmentRepository.searchOrderByEstablishedDateAsc(
-                "개발", null, null, Limit.of(10));
+        List<DepartmentDto> result = departmentRepository.searchByCursor(
+                "개발", DepartmentSortField.ESTABLISHED_DATE, true, null, null, 10);
         long count = departmentRepository.countByKeyword("개발");
 
         // then
@@ -204,8 +208,8 @@ class DepartmentRepositorySearchTest {
         flushAndClear();
 
         // when
-        List<DepartmentDto> result = departmentRepository.searchOrderByNameAsc(
-                "재무", null, null, Limit.of(10));
+        List<DepartmentDto> result = departmentRepository.searchByCursor(
+                "재무", DepartmentSortField.NAME, true, null, null, 10);
         long count = departmentRepository.countByKeyword("재무");
 
         // then
@@ -227,8 +231,8 @@ class DepartmentRepositorySearchTest {
         flushAndClear();
 
         // when
-        List<DepartmentDto> result = departmentRepository.searchOrderByEstablishedDateAsc(
-                null, null, null, Limit.of(10));
+        List<DepartmentDto> result = departmentRepository.searchByCursor(
+                null, DepartmentSortField.ESTABLISHED_DATE, true, null, null, 10);
 
         // then
         assertThat(result).containsExactly(
@@ -261,7 +265,7 @@ class DepartmentRepositorySearchTest {
 
     @FunctionalInterface
     private interface PageQuery {
-        List<DepartmentDto> find(String cursor, Long idAfter, Limit limit);
+        List<DepartmentDto> find(String cursor, Long idAfter, long limit);
     }
 
     /**
@@ -273,7 +277,7 @@ class DepartmentRepositorySearchTest {
         String cursor = null;
         Long idAfter = null;
         for (int page = 0; page < 100; page++) {
-            List<DepartmentDto> rows = query.find(cursor, idAfter, Limit.of(size + 1));
+            List<DepartmentDto> rows = query.find(cursor, idAfter, size + 1);
             assertThat(rows).hasSizeLessThanOrEqualTo(size + 1);
             boolean hasNext = rows.size() > size;
             List<DepartmentDto> content = hasNext ? rows.subList(0, size) : rows;
