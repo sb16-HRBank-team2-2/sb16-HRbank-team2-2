@@ -1,0 +1,51 @@
+package com.codeit.hrbank.dto.request.validation;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.time.Duration;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+class NullOrNotBlankValidatorTest {
+
+    private final NullOrNotBlankValidator validator = new NullOrNotBlankValidator();
+
+    @Test
+    @DisplayName("null은 변경 없음으로 보고 통과한다")
+    void nullIsValid() {
+        assertTrue(validator.isValid(null, null));
+    }
+
+    @Test
+    @DisplayName("일반 값과 앞뒤 공백이 있는 값은 통과한다")
+    void normalValue() {
+        assertTrue(validator.isValid("김철수", null));
+        assertTrue(validator.isValid("  대리  ", null));
+    }
+
+    @Test
+    @DisplayName("빈 문자열과 공백만 있는 값은 거부한다")
+    void blankIsInvalid() {
+        assertFalse(validator.isValid("", null));
+        assertFalse(validator.isValid("   ", null));
+        assertFalse(validator.isValid("\t", null));
+    }
+
+    @Test
+    @DisplayName("줄바꿈이 포함된 값은 거부한다")
+    void newlineIsInvalid() {
+        assertFalse(validator.isValid("김\n철수", null));
+        assertFalse(validator.isValid("김철수\r\n", null));
+    }
+
+    @Test
+    @DisplayName("매우 긴 입력도 입력 길이에 비례하는 시간에 끝난다")
+    void longInputIsFast() {
+        String longValue = "a".repeat(1_000_000) + "\n";
+
+        assertTimeoutPreemptively(Duration.ofMillis(500),
+                () -> assertFalse(validator.isValid(longValue, null)));
+    }
+}
