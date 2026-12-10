@@ -93,6 +93,7 @@ public class EmployeeRepositoryImpl implements EmployeeRepositoryCustom {
         }
 
         return queryFactory.selectFrom(employee)
+                .join(employee.department).fetchJoin() // N+1 문제 해결을 위한 join
                 .where(where) // 검색 조건과 커서 조건 적용
                 .orderBy(sort, idSort) // 선택한 필드가 1순위, Id가 2순위 정렬
                 .limit(pageRequest.size() + 1L) // 다음 페이지 확인영 +1건 조회

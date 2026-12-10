@@ -1,5 +1,6 @@
 package com.codeit.hrbank.dto.request;
 
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 
@@ -11,6 +12,7 @@ public record EmployeePageRequest(
         String sortDirection,
         // @Positive: 0보다 큰 숫자인지 검사
         @Positive
+        @Max(100)
         Integer size,
         String cursor,
         Long idAfter
