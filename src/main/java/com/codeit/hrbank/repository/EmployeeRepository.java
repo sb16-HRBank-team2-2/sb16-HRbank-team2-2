@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 
 import com.codeit.hrbank.entity.Employee;
 import com.codeit.hrbank.entity.type.EmployeeStatus;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.data.domain.Pageable;
@@ -20,6 +21,9 @@ public interface EmployeeRepository
   boolean existsByEmail(String email);
 
   boolean existsByDepartmentId(Long departmentId);
+
+  // 직원 행에서 연결된 부서를 조회하므로 비어 있는 부서는 백업을 유발하지 않는다.
+  boolean existsByDepartment_NameChangedAtGreaterThanEqual(Instant since);
 
   long countByDepartmentId(Long departmentId);
 

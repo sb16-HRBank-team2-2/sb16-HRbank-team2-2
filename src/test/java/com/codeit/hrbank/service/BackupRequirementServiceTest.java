@@ -4,12 +4,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.codeit.hrbank.entity.Backup;
 import com.codeit.hrbank.entity.ChangeLog;
+import com.codeit.hrbank.entity.Department;
+import com.codeit.hrbank.entity.Employee;
 import com.codeit.hrbank.entity.StoredFile;
 import com.codeit.hrbank.entity.type.BackupStatus;
 import com.codeit.hrbank.entity.type.ChangeLogType;
 import com.codeit.hrbank.service.basic.BasicBackupRequirementService;
+import com.codeit.hrbank.service.basic.BasicEmployeeCsvExportService;
 import jakarta.persistence.EntityManager;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.time.LocalDate;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -22,18 +29,21 @@ import org.springframework.test.util.ReflectionTestUtils;
 // 실제 JPA 조회를 사용해 최신 성공 이력과 변경 시각의 비교 기준을 검증한다.
 @DataJpaTest(
     properties = {"spring.jpa.hibernate.ddl-auto=create-drop", "spring.sql.init.mode=never"})
-@Import(BasicBackupRequirementService.class)
+@Import({BasicBackupRequirementService.class, BasicEmployeeCsvExportService.class})
 class BackupRequirementServiceTest {
 
   private static final Instant BACKUP_STARTED_AT = Instant.parse("2026-12-09T03:00:00Z");
 
   private final BackupRequirementService service;
   private final EntityManager entityManager;
+  private final EmployeeCsvExportService exportService;
 
   @Autowired
-  BackupRequirementServiceTest(BackupRequirementService service, EntityManager entityManager) {
+  BackupRequirementServiceTest(BackupRequirementService service, EntityManager entityManager,
+      EmployeeCsvExportService exportService) {
     this.service = service;
     this.entityManager = entityManager;
+    this.exportService = exportService;
   }
 
   @Test
@@ -68,6 +78,67 @@ class BackupRequirementServiceTest {
     persistChange(ChangeLogType.CREATED, BACKUP_STARTED_AT.minusSeconds(1));
 
     assertThat(service.isBackupRequired()).isFalse();
+  }
+
+  @Test
+  void detectsDepartmentRenameAndExportsNewName() throws IOException {
+    persistCompletedBackup();
+    Department department = persistDepartment();
+    persistEmployee(department);
+
+    // 직원 변경 이력 없이 부서 이름만 바꿔도 새 백업이 필요해야 한다.
+    department.update("새부서명", null, department.getEstablishedDate());
+    entityManager.flush();
+    entityManager.clear();
+
+    assertThat(service.isBackupRequired()).isTrue();
+    ByteArrayOutputStream csv = new ByteArrayOutputStream();
+    exportService.writeEmployeeCsv(csv);
+    assertThat(csv.toString(StandardCharsets.UTF_8)).contains(",새부서명,");
+  }
+
+  @Test
+  void ignoresRenameWhenDepartmentHasNoEmployees() {
+    persistCompletedBackup();
+    Department department = persistDepartment();
+    department.update("새부서명", null, department.getEstablishedDate());
+
+    assertThat(service.isBackupRequired()).isFalse();
+  }
+
+  @Test
+  void ignoresDescriptionAndEstablishmentDateChanges() {
+    persistCompletedBackup();
+    Department department = persistDepartment();
+    persistEmployee(department);
+    department.update(department.getName(), "새 설명", department.getEstablishedDate().plusDays(1));
+
+    assertThat(service.isBackupRequired()).isFalse();
+  }
+
+  @Test
+  void ignoresOldDepartmentRenameEvenAfterNewDescriptionUpdate() {
+    persistCompletedBackup();
+    Department department = persistDepartment();
+    persistEmployee(department);
+    ReflectionTestUtils.setField(department, "nameChangedAt", BACKUP_STARTED_AT.minusSeconds(1));
+    department.update(department.getName(), "새 설명", department.getEstablishedDate());
+
+    assertThat(service.isBackupRequired()).isFalse();
+  }
+
+  private Department persistDepartment() {
+    Department department = new Department("기존부서명", null, LocalDate.of(2026, 1, 1));
+    ReflectionTestUtils.setField(department, "createdAt", BACKUP_STARTED_AT.minusSeconds(2));
+    ReflectionTestUtils.setField(department, "updatedAt", BACKUP_STARTED_AT.minusSeconds(2));
+    entityManager.persist(department);
+    return department;
+  }
+
+  private void persistEmployee(Department department) {
+    entityManager.persist(new Employee(
+        "직원", "employee@example.com", "EMP-2026-001", department,
+        "매니저", LocalDate.of(2026, 1, 1), null));
   }
 
   // 완료 이력의 조회 기준을 고정해 실행 시간과 관계없이 같은 결과를 검증한다.

@@ -6,6 +6,7 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Objects;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -44,6 +45,10 @@ public class Department {
     @LastModifiedDate
     private Instant updatedAt;
 
+    // 설명이나 설립일 수정과 구분해 CSV에 들어가는 이름의 변경 시각을 보관한다.
+    @Column(name = "name_changed_at")
+    private Instant nameChangedAt;
+
     public Department(String name, String description, LocalDate establishedDate) {
         this.name = name;
         this.description = description;
@@ -51,6 +56,9 @@ public class Department {
     }
 
     public void update(String name, String description, LocalDate establishedDate) {
+        if (!Objects.equals(this.name, name)) {
+            this.nameChangedAt = Instant.now();
+        }
         this.name = name;
         this.description = description;
         this.establishedDate = establishedDate;
