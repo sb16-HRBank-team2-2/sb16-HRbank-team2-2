@@ -1,7 +1,10 @@
 package com.codeit.hrbank.controller;
 
 import com.codeit.hrbank.dto.request.EmployeeCreateRequest;
+import com.codeit.hrbank.dto.request.EmployeePageRequest;
+import com.codeit.hrbank.dto.request.EmployeeSearchRequest;
 import com.codeit.hrbank.dto.request.EmployeeUpdateRequest;
+import com.codeit.hrbank.dto.response.CursorPageResponse;
 import com.codeit.hrbank.dto.response.EmployeeDto;
 import com.codeit.hrbank.service.EmployeeService;
 import com.codeit.hrbank.util.ClientIpExtractor;
@@ -10,6 +13,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -66,5 +70,16 @@ public class EmployeeController {
         String ipAddress = ClientIpExtractor.extract(httpRequest);
         employeeService.delete(id, ipAddress);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping
+    public ResponseEntity<CursorPageResponse<EmployeeDto>> searchEmployee(
+            @ModelAttribute EmployeeSearchRequest searchRequest,
+            @Valid @ModelAttribute EmployeePageRequest pageRequest
+    ) {
+        CursorPageResponse<EmployeeDto> response =
+                employeeService.search(searchRequest, pageRequest);
+
+        return ResponseEntity.ok(response);
     }
 }
