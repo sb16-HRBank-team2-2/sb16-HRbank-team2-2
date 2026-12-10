@@ -77,7 +77,7 @@ public class ChangeLogRepositoryImpl implements ChangeLogRepositoryCustom {
      * - cursor만: 동률 이력이 누락될 수 있으므로 거부한다.
      */
     private BooleanExpression cursorCondition(ChangeLogSearchRequest condition,
-            SortField sortField, boolean ascending) {
+                                              SortField sortField, boolean ascending) {
         Long idAfter = condition.idAfter();
         boolean hasCursor = condition.hasCursor();
 
