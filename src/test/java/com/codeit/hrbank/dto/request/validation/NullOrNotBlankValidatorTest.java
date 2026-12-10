@@ -27,6 +27,13 @@ class NullOrNotBlankValidatorTest {
     }
 
     @Test
+    @DisplayName("서로게이트 쌍으로 표현되는 보이는 문자는 통과한다")
+    void supplementaryVisibleCharacterIsValid() {
+        assertTrue(validator.isValid("\uD83D\uDE00", null));
+        assertTrue(validator.isValid("\uD842\uDFB7", null));
+    }
+
+    @Test
     @DisplayName("빈 문자열과 공백만 있는 값은 거부한다")
     void blankIsInvalid() {
         assertFalse(validator.isValid("", null));
@@ -49,6 +56,25 @@ class NullOrNotBlankValidatorTest {
         assertFalse(validator.isValid("\uFEFF\u200B", null));
         assertTrue(validator.isValid("김\u200B철수", null));
         assertTrue(validator.isValid("김\u00A0철수", null));
+    }
+
+    @Test
+    @DisplayName("서로게이트 쌍으로 표현되는 서식 문자만 있는 값은 거부한다")
+    void supplementaryFormatCharacterOnlyIsInvalid() {
+        assertFalse(validator.isValid("\uDB40\uDC01", null));
+        assertFalse(validator.isValid("\uDB40\uDC20", null));
+        assertFalse(validator.isValid("\uDB40\uDC01\uDB40\uDC20 ", null));
+        assertTrue(validator.isValid("김\uDB40\uDC01철수", null));
+    }
+
+    @Test
+    @DisplayName("한글 채움 문자와 점자 빈칸만 있는 값은 거부한다")
+    void blankLookingLetterOnlyIsInvalid() {
+        assertFalse(validator.isValid("\u3164", null));
+        assertFalse(validator.isValid("\u115F\u1160", null));
+        assertFalse(validator.isValid("\uFFA0", null));
+        assertFalse(validator.isValid("\u2800", null));
+        assertTrue(validator.isValid("김\u3164철수", null));
     }
 
     @Test
