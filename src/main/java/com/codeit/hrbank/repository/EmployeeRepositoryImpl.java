@@ -1,13 +1,21 @@
 package com.codeit.hrbank.repository;
 
+import com.codeit.hrbank.dto.request.EmployeePageRequest;
 import com.codeit.hrbank.dto.request.EmployeeSearchRequest;
 import com.codeit.hrbank.entity.Employee;
 import com.codeit.hrbank.entity.QEmployee;
+import com.codeit.hrbank.exception.BusinessException;
+import com.codeit.hrbank.exception.ErrorCode;
 import com.querydsl.core.BooleanBuilder;
+import com.querydsl.core.types.OrderSpecifier;
+import com.querydsl.core.types.dsl.BooleanExpression;
+import com.querydsl.core.types.dsl.ComparableExpression;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 
 import org.springframework.util.StringUtils;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 
 import jakarta.persistence.EntityManager;
@@ -22,6 +30,74 @@ public class EmployeeRepositoryImpl implements EmployeeRepositoryCustom {
 
     @Override
     public List<Employee> search(EmployeeSearchRequest request) {
+        QEmployee employee = QEmployee.employee;
+
+        return queryFactory.selectFrom(employee)
+                .where(conditions(request))
+                .fetch();
+    }
+
+    @Override
+    public List<Employee> searchPage(
+            EmployeeSearchRequest searchRequest, // 검색 조건
+            EmployeePageRequest pageRequest  // 정렬, 커서, 페이지 크기
+    ) {
+        QEmployee employee = QEmployee.employee;
+        boolean ascending = "asc".equals(pageRequest.sortDirection());
+
+        // 사용자가 선택한 필드(sortBy)의 정렬 규칙 만들기
+        OrderSpecifier<?> sort = switch (pageRequest.sortBy()) {
+            case "name" -> ascending ? employee.name.asc() : employee.name.desc();
+            case "employeeNumber" -> ascending
+                    ? employee.employeeNumber.asc() : employee.employeeNumber.desc();
+            case "hireDate" -> ascending ? employee.hireDate.asc() : employee.hireDate.desc();
+            default -> throw new IllegalArgumentException("지원하지 않는 정렬 기준입니다.");
+        };
+
+        // 위에서 정렬값이 같은 직원들은 ID로 다시 순서 정하기
+        OrderSpecifier<Long> idSort = ascending ? employee.id.asc() : employee.id.desc();
+
+        BooleanBuilder where = conditions(searchRequest); // 검색 시 조건
+        String cursor = pageRequest.cursor(); // 이전 페이지 마지막 직원의 정렬값
+        Long idAfter = pageRequest.idAfter(); // 이전 페이지 마지막 직원의 ID
+
+        boolean hasCursor = StringUtils.hasText(cursor); // null, 공백 = false
+        boolean hasIdAfter = idAfter != null; // ID가 들어왔으면 true
+
+        if (hasCursor != hasIdAfter) {
+            throw new BusinessException(ErrorCode.INVALID_CURSOR,
+                    "cursor와 idAfter는 함께 전달해야 합니다.");
+        }
+
+        if (hasCursor) {
+            BooleanExpression idAfterCondition = ascending
+                    ? employee.id.gt(idAfter) // 오름차순
+                    : employee.id.lt(idAfter); // 내림차순
+
+            // 실제 정렬에 사용한 필드를 기준으로 커서 조건 생성
+            BooleanExpression cursorCondition = switch (pageRequest.sortBy()) {
+                case "name" ->
+                        afterCursor(employee.name, cursor, ascending, idAfterCondition);
+                case "employeeNumber" ->
+                        afterCursor(employee.employeeNumber, cursor, ascending, idAfterCondition);
+                case "hireDate" ->
+                        afterCursor(employee.hireDate, parseHireDateCursor(cursor),
+                                ascending, idAfterCondition);
+                default -> throw new IllegalArgumentException("지원하지 않는 정렬 기준입니다.");
+            };
+
+            where.and(cursorCondition); // 검색 조건도 맞고 커서 뒤에 있는 직원만 조회
+        }
+
+        return queryFactory.selectFrom(employee)
+                .where(where) // 검색 조건과 커서 조건 적용
+                .orderBy(sort, idSort) // 선택한 필드가 1순위, Id가 2순위 정렬
+                .limit(pageRequest.size() + 1L) // 다음 페이지 확인영 +1건 조회
+                .fetch();
+    }
+
+    private BooleanBuilder conditions (EmployeeSearchRequest request) {
+
         QEmployee employee = QEmployee.employee;
         BooleanBuilder conditions = new BooleanBuilder();
 
@@ -62,8 +138,29 @@ public class EmployeeRepositoryImpl implements EmployeeRepositoryCustom {
             conditions.and(employee.status.eq(request.status()));
         }
 
-        return queryFactory.selectFrom(employee)
-                .where(conditions)
-                .fetch();
+        return conditions;
+    }
+
+
+    private <T extends Comparable<?>> BooleanExpression afterCursor(
+            ComparableExpression<T> field,
+            T cursorValue,
+            boolean ascending,
+            BooleanExpression idAfterCondition
+    ) {
+        BooleanExpression afterValue = ascending
+                ? field.gt(cursorValue)
+                : field.lt(cursorValue);
+
+        return afterValue.or(field.eq(cursorValue).and(idAfterCondition));
+    }
+
+    private LocalDate parseHireDateCursor(String cursor) {
+        try {
+            return LocalDate.parse(cursor);
+        } catch (DateTimeParseException e) {
+            throw new BusinessException(ErrorCode.INVALID_CURSOR,
+                    "입사일 cursor는 yyyy-MM-dd 형식이어야 합니다.");
+        }
     }
 }
