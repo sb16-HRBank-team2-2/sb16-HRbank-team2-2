@@ -1,6 +1,7 @@
 package com.codeit.hrbank.service.basic;
 
 import com.codeit.hrbank.dto.request.EmployeeCreateRequest;
+import com.codeit.hrbank.dto.request.EmployeeUpdateRequest;
 import com.codeit.hrbank.dto.response.EmployeeDto;
 import com.codeit.hrbank.entity.Department;
 import com.codeit.hrbank.entity.Employee;
@@ -17,6 +18,7 @@ import com.codeit.hrbank.service.EmployeeService;
 import com.codeit.hrbank.service.StoredFileService;
 import com.codeit.hrbank.util.EmployeeDiffCalculator.Snapshot;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -74,6 +76,34 @@ public class BasicEmployeeService implements EmployeeService {
         return employeeMapper.toDto(employee);
     }
 
+    @Override
+    @Transactional
+    public EmployeeDto update(Long id, EmployeeUpdateRequest request, String ipAddress) {
+        // 동시 수정이 서로의 변경을 덮어쓰지 않도록 직원 행을 잠그고 조회한다.
+        Employee employee = employeeRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.EMPLOYEE_NOT_FOUND));
+
+        // 이력 비교를 위해 값을 바꾸기 "전" 상태를 먼저 남긴다.
+        Snapshot before = Snapshot.from(employee);
+
+        validateEmailChange(employee, request.email());
+        Department department = findDepartmentIfPresent(request.departmentId());
+
+        employee.update(
+                request.name(),
+                request.email(),
+                department,
+                request.position(),
+                request.hireDate(),
+                request.status()
+        );
+        flushTranslatingEmailConflict();
+
+        changeLogService.record(ChangeLogType.UPDATED, before, Snapshot.from(employee),
+                request.memo(), ipAddress);
+        return employeeMapper.toDto(employee);
+    }
+
     // 이메일 중복 검사
     public void validateDuplicateEmail(String email) {
         if (employeeRepository.existsByEmail(email)) {
@@ -86,6 +116,52 @@ public class BasicEmployeeService implements EmployeeService {
         int year = hireDate.getYear() % 100;
         long sequence = employeeRepository.nextEmployeeNumber();
         return String.format(Locale.ROOT, "EMP-%02d%04d", year, sequence);
+    }
+
+    // 이메일을 다른 값으로 바꿀 때만 중복 검사
+    private void validateEmailChange(Employee employee, String email) {
+        if (email == null || email.equals(employee.getEmail())) {
+            return;
+        }
+        validateDuplicateEmail(email);
+    }
+
+    // 부서를 바꿀 때만 부서 조회
+    private Department findDepartmentIfPresent(Long departmentId) {
+        if (departmentId == null) {
+            return null;
+        }
+        return departmentRepository.findById(departmentId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.DEPARTMENT_NOT_FOUND));
+    }
+
+    // 다른 직원과 동시에 같은 이메일로 바꿔 사전 검사를 통과한 경우, DB 고유 제약 위반을 DUPLICATE_EMAIL로 바꾼다.
+    private void flushTranslatingEmailConflict() {
+        try {
+            employeeRepository.flush();
+        } catch (DataIntegrityViolationException e) {
+            if (isEmailUniqueViolation(e)) {
+                throw new BusinessException(ErrorCode.DUPLICATE_EMAIL);
+            }
+            throw e;
+        }
+    }
+
+    private boolean isEmailUniqueViolation(DataIntegrityViolationException e) {
+        Throwable cause = e;
+        while (cause != null) {
+            if (cause instanceof org.hibernate.exception.ConstraintViolationException violation
+                    && violation.getConstraintName() != null
+                    && violation.getConstraintName().toLowerCase(Locale.ROOT).contains("email")) {
+                return true;
+            }
+            String message = cause.getMessage();
+            if (message != null && message.toLowerCase(Locale.ROOT).contains("(email)")) {
+                return true;
+            }
+            cause = cause.getCause();
+        }
+        return false;
     }
 
     // 프로필 저장 로직

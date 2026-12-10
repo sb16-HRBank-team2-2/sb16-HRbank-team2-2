@@ -12,6 +12,7 @@ import com.codeit.hrbank.dto.response.BackupDto;
 import com.codeit.hrbank.entity.type.BackupStatus;
 import com.codeit.hrbank.exception.ErrorCode;
 import com.codeit.hrbank.exception.GlobalExceptionHandler;
+import com.codeit.hrbank.service.BackupQueryService;
 import com.codeit.hrbank.service.BackupService;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -32,7 +33,7 @@ class BackupControllerTest {
   @BeforeEach
   void setUp() {
     // 실제 HTTP 매핑과 공통 예외 응답을 검증하고 백업 실행만 대역으로 대체한다.
-    mockMvc = MockMvcBuilders.standaloneSetup(new BackupController(backupService))
+    mockMvc = MockMvcBuilders.standaloneSetup(new BackupController(backupService, mock(BackupQueryService.class)))
         .setControllerAdvice(new GlobalExceptionHandler())
         .defaultResponseCharacterEncoding(StandardCharsets.UTF_8)
         .build();
