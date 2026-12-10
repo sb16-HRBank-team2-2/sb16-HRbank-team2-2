@@ -13,7 +13,6 @@ CREATE TABLE department (
     name VARCHAR(100) NOT NULL UNIQUE,
     description VARCHAR(500),
     established_date DATE NOT NULL,
-    name_changed_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

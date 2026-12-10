@@ -25,7 +25,7 @@ public class BasicBackupRequirementService implements BackupRequirementService {
     return backupRepository
         .findFirstByStatusOrderByStartedAtDescIdDesc(BackupStatus.COMPLETED)
         .map(backup -> changeLogRepository.existsByAtGreaterThanEqual(backup.getStartedAt())
-            || employeeRepository.existsByDepartment_NameChangedAtGreaterThanEqual(
+            || employeeRepository.existsByDepartment_UpdatedAtGreaterThanEqual(
                 backup.getStartedAt()))
         .orElse(true);
   }

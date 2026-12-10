@@ -107,22 +107,29 @@ class BackupRequirementServiceTest {
   }
 
   @Test
-  void ignoresDescriptionAndEstablishmentDateChanges() {
+  void detectsDescriptionAndEstablishmentDateChangesThroughDepartmentAuditTime() {
     persistCompletedBackup();
     Department department = persistDepartment();
     persistEmployee(department);
     department.update(department.getName(), "새 설명", department.getEstablishedDate().plusDays(1));
 
-    assertThat(service.isBackupRequired()).isFalse();
+    // 공통 수정 시각을 쓰므로 이름 외 변경도 백업을 유발할 수 있다.
+    assertThat(service.isBackupRequired()).isTrue();
   }
 
   @Test
-  void ignoresOldDepartmentRenameEvenAfterNewDescriptionUpdate() {
+  void ignoresDepartmentUpdateBeforeLastSuccessfulBackup() {
     persistCompletedBackup();
     Department department = persistDepartment();
     persistEmployee(department);
-    ReflectionTestUtils.setField(department, "nameChangedAt", BACKUP_STARTED_AT.minusSeconds(1));
-    department.update(department.getName(), "새 설명", department.getEstablishedDate());
+    entityManager.flush();
+
+    // 감사 리스너를 거치지 않고 이미 오래전에 수정된 부서의 상태를 재현한다.
+    entityManager.createQuery("update Department d set d.updatedAt = :at where d.id = :id")
+        .setParameter("at", BACKUP_STARTED_AT.minusSeconds(1))
+        .setParameter("id", department.getId())
+        .executeUpdate();
+    entityManager.clear();
 
     assertThat(service.isBackupRequired()).isFalse();
   }
