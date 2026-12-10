@@ -12,6 +12,7 @@ import com.codeit.hrbank.repository.DepartmentRepository;
 import com.codeit.hrbank.repository.EmployeeRepository;
 import com.codeit.hrbank.repository.StoredFileRepository;
 import com.codeit.hrbank.service.basic.BasicEmployeeService;
+import com.codeit.hrbank.service.basic.BasicStoredFileService;
 import com.codeit.hrbank.storage.FileStorage;
 import com.codeit.hrbank.util.EmployeeDiffCalculator.Snapshot;
 import java.time.LocalDate;
@@ -46,7 +47,7 @@ class EmployeeServiceTest {
     private final BasicEmployeeService basicEmployeeService = new BasicEmployeeService(
             employeeRepository,
             departmentRepository,
-            fileStorage,
+            new BasicStoredFileService(fileStorage, storedFileRepository),
             storedFileRepository,
             mock(EmployeeMapper.class),
             changeLogService
@@ -138,8 +139,11 @@ class EmployeeServiceTest {
         when(departmentRepository.findById(request.departmentId()))
                 .thenReturn(Optional.of(department));
         when(employeeRepository.nextEmployeeNumber()).thenReturn(1L);
-        when(storedFileRepository.save(any(StoredFile.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+        Long profileId = 1L;
+        StoredFile savedProfile = mock(StoredFile.class);
+        when(savedProfile.getId()).thenReturn(profileId);
+        when(storedFileRepository.save(any(StoredFile.class))).thenReturn(savedProfile);
+        when(storedFileRepository.getReferenceById(profileId)).thenReturn(savedProfile);
         when(employeeRepository.save(any(Employee.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -153,6 +157,10 @@ class EmployeeServiceTest {
         try {
             assertThrows(IllegalStateException.class,
                     () -> basicEmployeeService.create(request, profile, ipAddress));
+
+            ArgumentCaptor<Employee> employeeCaptor = ArgumentCaptor.forClass(Employee.class);
+            verify(employeeRepository).save(employeeCaptor.capture());
+            assertSame(savedProfile, employeeCaptor.getValue().getStoredFile());
 
             // UUID로 만들어진 실제 저장 경로를 가져온다.
             ArgumentCaptor<String> pathCaptor = ArgumentCaptor.forClass(String.class);

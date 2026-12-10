@@ -13,11 +13,13 @@ import java.io.UncheckedIOException;
 import java.nio.file.NoSuchFileException;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -36,6 +38,7 @@ public class BasicStoredFileService implements StoredFileService {
             InputStream inputStream) throws IOException {
         String storagePath = UUID.randomUUID().toString();
         fileStorage.put(storagePath, inputStream);
+        deleteFileOnRollback(storagePath);
 
         StoredFile storedFile = new StoredFile(fileName, contentType, size, storagePath, purpose);
         return storedFileRepository.save(storedFile).getId();
@@ -58,6 +61,21 @@ public class BasicStoredFileService implements StoredFileService {
         } catch (IOException e) {
             throw new BusinessException(ErrorCode.FILE_DOWNLOAD_FAILED);
         }
+    }
+
+    private void deleteFileOnRollback(String storagePath) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status == TransactionSynchronization.STATUS_ROLLED_BACK) {
+                    try {
+                        fileStorage.delete(storagePath);
+                    } catch (IOException e) {
+                        log.error("저장 롤백 후 파일 삭제 실패: {}", storagePath, e);
+                    }
+                }
+            }
+        });
     }
 
     @Override
