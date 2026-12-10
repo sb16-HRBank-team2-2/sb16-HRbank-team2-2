@@ -10,12 +10,15 @@ import org.springframework.util.StringUtils;
 
 import java.util.List;
 
-import lombok.RequiredArgsConstructor;
+import jakarta.persistence.EntityManager;
 
-@RequiredArgsConstructor
 public class EmployeeRepositoryImpl implements EmployeeRepositoryCustom {
 
     private final JPAQueryFactory queryFactory;
+
+    public EmployeeRepositoryImpl(EntityManager entityManager) {
+        this.queryFactory = new JPAQueryFactory(entityManager);
+    }
 
     @Override
     public List<Employee> search(EmployeeSearchRequest request) {
