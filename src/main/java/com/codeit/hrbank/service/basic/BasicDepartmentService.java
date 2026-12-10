@@ -17,7 +17,6 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 
-import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -73,24 +72,33 @@ public class BasicDepartmentService implements DepartmentService {
     }
 
     @Override
+    public DepartmentDto find(Long id) {
+        Department department = departmentRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.DEPARTMENT_NOT_FOUND));
+
+        long employeeCount = employeeRepository.countByDepartmentId(id);
+        return departmentMapper.toResponse(department, employeeCount);
+    }
+
+    @Override
     public CursorPageResponse<DepartmentDto> search(String nameOrDescription, Long idAfter,
                                                     String cursor, int size, String sortField,
                                                     String sortDirection) {
-        // ① 검증과 변환
+        // 1. 검증과 변환
         DepartmentSortField field = DepartmentSortField.from(sortField);
         boolean ascending = parseDirection(sortDirection);
         Object cursorValue = parseCursor(field, cursor, idAfter);
         String keyword = (nameOrDescription == null || nameOrDescription.isBlank())
                 ? null : nameOrDescription.strip();
 
-        // ② size + 1개를 조회해 다음 페이지가 있는지 판단한다
-        List<DepartmentDto> rows =
-                findRows(field, ascending, keyword, cursorValue, idAfter, Limit.of(size + 1));
+        // 2. size + 1개를 조회해 다음 페이지가 있는지 판단한다
+        List<DepartmentDto> rows = departmentRepository.searchByCursor(
+                keyword, field, ascending, cursorValue, idAfter, size + 1);
 
         boolean hasNext = rows.size() > size;
         List<DepartmentDto> content = hasNext ? rows.subList(0, size) : rows;
 
-        // ③ 다음 커서는 이번 페이지 마지막 행의 정렬 값과 id
+        // 3. 다음 커서는 이번 페이지 마지막 행의 정렬 값과 id
         String nextCursor = null;
         Long nextIdAfter = null;
         if (hasNext) {
@@ -99,25 +107,11 @@ public class BasicDepartmentService implements DepartmentService {
             nextIdAfter = last.id();
         }
 
-        // ④ 전체 개수는 커서 조건 없이 검색어 조건만으로 센다
+        // 4.  전체 개수는 커서 조건 없이 검색어 조건만으로 센다
         long totalElements = departmentRepository.countByKeyword(keyword);
 
         return new CursorPageResponse<>(content, nextCursor, nextIdAfter, content.size(),
                 totalElements, hasNext);
-    }
-
-    private List<DepartmentDto> findRows(DepartmentSortField field, boolean ascending, String keyword,
-                                         Object cursorValue, Long idAfter, Limit limit) {
-        return switch (field) {
-            case NAME -> ascending
-                    ? departmentRepository.searchOrderByNameAsc(keyword, (String) cursorValue, idAfter, limit)
-                    : departmentRepository.searchOrderByNameDesc(keyword, (String) cursorValue, idAfter, limit);
-            case ESTABLISHED_DATE -> ascending
-                    ? departmentRepository.searchOrderByEstablishedDateAsc(
-                            keyword, (LocalDate) cursorValue, idAfter, limit)
-                    : departmentRepository.searchOrderByEstablishedDateDesc(
-                            keyword, (LocalDate) cursorValue, idAfter, limit);
-        };
     }
 
     private boolean parseDirection(String sortDirection) {
@@ -156,14 +150,5 @@ public class BasicDepartmentService implements DepartmentService {
             case NAME -> dto.name();
             case ESTABLISHED_DATE -> dto.establishedDate().toString();
         };
-    }
-
-    @Override
-    public DepartmentDto find(Long id) {
-        Department department = departmentRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.DEPARTMENT_NOT_FOUND));
-
-        long employeeCount = employeeRepository.countByDepartmentId(id);
-        return departmentMapper.toResponse(department, employeeCount);
     }
 }
