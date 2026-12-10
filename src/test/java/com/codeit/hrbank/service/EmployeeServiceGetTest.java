@@ -11,7 +11,6 @@ import com.codeit.hrbank.repository.DepartmentRepository;
 import com.codeit.hrbank.repository.EmployeeRepository;
 import com.codeit.hrbank.repository.StoredFileRepository;
 import com.codeit.hrbank.service.basic.BasicEmployeeService;
-import com.codeit.hrbank.storage.FileStorage;
 import java.time.LocalDate;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -33,7 +32,7 @@ class EmployeeServiceGetTest {
     private final BasicEmployeeService basicEmployeeService = new BasicEmployeeService(
             employeeRepository,
             mock(DepartmentRepository.class),
-            mock(FileStorage.class),
+            mock(StoredFileService.class),
             mock(StoredFileRepository.class),
             employeeMapper,
             mock(ChangeLogService.class)
