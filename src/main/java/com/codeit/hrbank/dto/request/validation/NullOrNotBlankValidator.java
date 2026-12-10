@@ -10,10 +10,18 @@ import jakarta.validation.ConstraintValidatorContext;
  *   눈에 보이지 않는 문자만 있는 값 포함)
  * - 제어 문자(\n, \r, \t, U+0085 등)
  * - 유니코드 줄·문단 구분자(U+2028, U+2029)
+ * allowLineBreaks가 true면 \n, \r, \t, U+2028, U+2029는 허용하고 나머지 규칙은 그대로 적용한다.
  * 서로게이트 쌍으로 표현되는 문자도 한 문자로 판단하도록 코드 포인트 단위로 검사한다.
  * 문자열을 한 번만 순회하므로 입력 길이에 비례하는 시간에 끝난다.
  */
 public class NullOrNotBlankValidator implements ConstraintValidator<NullOrNotBlank, String> {
+
+    private boolean allowLineBreaks;
+
+    @Override
+    public void initialize(NullOrNotBlank constraintAnnotation) {
+        this.allowLineBreaks = constraintAnnotation.allowLineBreaks();
+    }
 
     @Override
     public boolean isValid(String value, ConstraintValidatorContext context) {
@@ -24,7 +32,7 @@ public class NullOrNotBlankValidator implements ConstraintValidator<NullOrNotBla
         for (int i = 0; i < value.length(); ) {
             int codePoint = value.codePointAt(i);
             i += Character.charCount(codePoint);
-            if (isLineBreakOrControl(codePoint)) {
+            if (isForbidden(codePoint)) {
                 return false;
             }
             if (!isInvisible(codePoint)) {
@@ -32,6 +40,21 @@ public class NullOrNotBlankValidator implements ConstraintValidator<NullOrNotBla
             }
         }
         return hasVisibleCharacter;
+    }
+
+    private boolean isForbidden(int codePoint) {
+        if (allowLineBreaks && isAllowedLineBreak(codePoint)) {
+            return false;
+        }
+        return isLineBreakOrControl(codePoint);
+    }
+
+    private static boolean isAllowedLineBreak(int codePoint) {
+        return codePoint == '\n'
+                || codePoint == '\r'
+                || codePoint == '\t'
+                || codePoint == 0x2028
+                || codePoint == 0x2029;
     }
 
     private static boolean isLineBreakOrControl(int codePoint) {
