@@ -1,7 +1,10 @@
 package com.codeit.hrbank.service.basic;
 
 import com.codeit.hrbank.dto.request.EmployeeCreateRequest;
+import com.codeit.hrbank.dto.request.EmployeePageRequest;
+import com.codeit.hrbank.dto.request.EmployeeSearchRequest;
 import com.codeit.hrbank.dto.request.EmployeeUpdateRequest;
+import com.codeit.hrbank.dto.response.CursorPageResponse;
 import com.codeit.hrbank.dto.response.EmployeeDto;
 import com.codeit.hrbank.entity.Department;
 import com.codeit.hrbank.entity.Employee;
@@ -26,6 +29,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Locale;
 
 import lombok.RequiredArgsConstructor;
@@ -123,6 +127,45 @@ public class BasicEmployeeService implements EmployeeService {
         changeLogService.record(ChangeLogType.DELETED, before, null, null, ipAddress);
         employeeRepository.delete(employee);
         deleteProfileIfPresent(profileImageId);
+    }
+
+
+    @Override
+    public CursorPageResponse<EmployeeDto> search(EmployeeSearchRequest searchRequest,
+                                                  EmployeePageRequest pageRequest
+    ) {
+        int size = pageRequest.size();
+        List<Employee> rows = employeeRepository.searchPage(searchRequest, pageRequest);
+
+        // 요청한 개수보다 한 건 더 옴 -> 다음 페이지 있음
+        boolean hasNext = rows.size() > size;
+        // size 만큼 페이지 or 나머지 전부
+        List<Employee> page = hasNext ? rows.subList(0, size) : rows;
+
+        String nextCursor = null;
+        Long nextIdAfter = null;
+
+        if (hasNext) {
+            Employee last = page.getLast(); // 마지막 직원
+
+            nextCursor = switch (pageRequest.sortBy()) {
+                case "name" -> last.getName();
+                case "employeeNumber" -> last.getEmployeeNumber();
+                case "hireDate" -> last.getHireDate().toString();
+                default -> throw new IllegalArgumentException("지원하지 않는 정렬 기준입니다.");
+            };
+            nextIdAfter = last.getId();
+        }
+
+        List<EmployeeDto> content = page.stream()
+                .map(employeeMapper::toDto)
+                .toList();
+
+        long totalElements = employeeRepository.countBySearchConditions(searchRequest);
+
+        return new CursorPageResponse<>(
+                content, nextCursor, nextIdAfter, content.size(), totalElements, hasNext
+        );
     }
 
     // 이메일 중복 검사
