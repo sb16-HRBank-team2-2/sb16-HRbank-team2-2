@@ -86,7 +86,7 @@ public class BasicEmployeeService implements EmployeeService {
     @Transactional
     public EmployeeDto update(Long id, EmployeeUpdateRequest request, MultipartFile profile,
                               String ipAddress) {
-        Employee employee = employeeRepository.findById(id)
+        Employee employee = employeeRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.EMPLOYEE_NOT_FOUND));
 
         // 이력 비교를 위해 값을 바꾸기 "전" 상태를 먼저 남긴다.
@@ -154,6 +154,8 @@ public class BasicEmployeeService implements EmployeeService {
         } catch (IOException e) {
             throw new BusinessException(ErrorCode.FILE_UPLOAD_FAILED);
         }
+        // 이후 메타데이터 저장이나 다른 처리에서 롤백되면 방금 저장한 파일을 지운다.
+        deleteFileOnRollback(storagePath);
 
         StoredFile storedFile = new StoredFile(
                 profile.getOriginalFilename(),
@@ -172,8 +174,6 @@ public class BasicEmployeeService implements EmployeeService {
         if (newProfile == null) {
             return;
         }
-        deleteFileOnRollback(newProfile.getStoragePath());
-
         StoredFile oldProfile = employee.getStoredFile();
         employee.changeProfile(newProfile);
 

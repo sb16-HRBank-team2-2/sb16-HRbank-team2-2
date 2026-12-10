@@ -1,13 +1,18 @@
 package com.codeit.hrbank.repository;
 
+import jakarta.persistence.LockModeType;
+import java.util.Optional;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+
 import com.codeit.hrbank.entity.Employee;
 import com.codeit.hrbank.entity.type.EmployeeStatus;
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 
 public interface EmployeeRepository extends JpaRepository<Employee, Long> {
 
@@ -66,4 +71,9 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
           nativeQuery = true
   )
   Long nextEmployeeNumber();
+
+  // 수정·삭제 시 동시 요청이 서로의 변경을 덮어쓰지 않도록 직원 행을 잠그고 조회한다.
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("select e from Employee e where e.id = :id")
+  Optional<Employee> findByIdForUpdate(@Param("id") Long id);
 }
