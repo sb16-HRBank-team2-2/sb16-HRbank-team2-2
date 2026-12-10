@@ -104,6 +104,27 @@ public class BasicEmployeeService implements EmployeeService {
         return employeeMapper.toDto(employee);
     }
 
+    /**
+     * 직원을 삭제하고 삭제 이력을 남긴다.
+     * - 동시에 진행 중인 수정과 부딪히지 않도록 직원 행을 잠그고 조회한다.
+     * - 삭제 후에는 직원 정보를 읽을 수 없으므로 삭제 전에 스냅샷을 만들어 이력에 기록한다.
+     * - 직원이 프로필 파일을 참조하므로 직원을 먼저 지운 뒤 프로필 파일을 지운다.
+     *   파일 정보는 같은 트랜잭션에서, 실제 파일은 커밋 후에 지워진다(StoredFileService.delete).
+     */
+    @Override
+    @Transactional
+    public void delete(Long id, String ipAddress) {
+        Employee employee = employeeRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.EMPLOYEE_NOT_FOUND));
+
+        Snapshot before = Snapshot.from(employee);
+        Long profileImageId = employee.getStoredFile() != null ? employee.getStoredFile().getId() : null;
+
+        changeLogService.record(ChangeLogType.DELETED, before, null, null, ipAddress);
+        employeeRepository.delete(employee);
+        deleteProfileIfPresent(profileImageId);
+    }
+
     // 이메일 중복 검사
     public void validateDuplicateEmail(String email) {
         if (employeeRepository.existsByEmail(email)) {
@@ -181,6 +202,13 @@ public class BasicEmployeeService implements EmployeeService {
             return storedFileRepository.getReferenceById(fileId);
         } catch (IOException e) {
             throw new BusinessException(ErrorCode.FILE_UPLOAD_FAILED);
+        }
+    }
+
+    // 삭제된 직원의 프로필 파일 정리
+    private void deleteProfileIfPresent(Long profileImageId) {
+        if (profileImageId != null) {
+            storedFileService.delete(profileImageId);
         }
     }
 
