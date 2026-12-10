@@ -21,7 +21,14 @@ public final class EmployeeDiffCalculator {
             String department,
             String position,
             LocalDate hireDate,
-            String status) {
+            String status,
+            Long profileImageId) {
+
+        /** 프로필 이미지 정보가 필요 없는 경우를 위한 생성자. profileImageId는 null이다. */
+        public Snapshot(String name, String email, String employeeNumber, String department,
+                String position, LocalDate hireDate, String status) {
+            this(name, email, employeeNumber, department, position, hireDate, status, null);
+        }
 
         /**
          * 직원 엔티티의 현재 상태로 이력용 스냅샷을 만든다.
@@ -35,7 +42,8 @@ public final class EmployeeDiffCalculator {
                     employee.getDepartment() == null ? null : employee.getDepartment().getName(),
                     employee.getPosition(),
                     employee.getHireDate(),
-                    employee.getStatus() == null ? null : employee.getStatus().name());
+                    employee.getStatus() == null ? null : employee.getStatus().name(),
+                    employee.getStoredFile() == null ? null : employee.getStoredFile().getId());
         }
 
         private Map<String, String> toMap() {
@@ -47,6 +55,7 @@ public final class EmployeeDiffCalculator {
             values.put("position", position);
             values.put("hireDate", hireDate == null ? null : hireDate.toString());
             values.put("status", status);
+            values.put("profileImageId", profileImageId == null ? null : profileImageId.toString());
             return values;
         }
     }
