@@ -1,6 +1,7 @@
 package com.codeit.hrbank.service.basic;
 
 import com.codeit.hrbank.dto.request.EmployeeCreateRequest;
+import com.codeit.hrbank.dto.request.EmployeeUpdateRequest;
 import com.codeit.hrbank.dto.response.EmployeeDto;
 import com.codeit.hrbank.entity.Department;
 import com.codeit.hrbank.entity.Employee;
@@ -81,6 +82,34 @@ public class BasicEmployeeService implements EmployeeService {
         return employeeMapper.toDto(employee);
     }
 
+    @Override
+    @Transactional
+    public EmployeeDto update(Long id, EmployeeUpdateRequest request, MultipartFile profile,
+                              String ipAddress) {
+        Employee employee = employeeRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.EMPLOYEE_NOT_FOUND));
+
+        // 이력 비교를 위해 값을 바꾸기 "전" 상태를 먼저 남긴다.
+        Snapshot before = Snapshot.from(employee);
+
+        validateEmailChange(employee, request.email());
+        Department department = findDepartmentIfPresent(request.departmentId());
+
+        employee.update(
+                request.name(),
+                request.email(),
+                department,
+                request.position(),
+                request.hireDate(),
+                request.status()
+        );
+        replaceProfile(employee, profile);
+
+        changeLogService.record(ChangeLogType.UPDATED, before, Snapshot.from(employee),
+                request.memo(), ipAddress);
+        return employeeMapper.toDto(employee);
+    }
+
     // 이메일 중복 검사
     public void validateDuplicateEmail(String email) {
         if (employeeRepository.existsByEmail(email)) {
@@ -93,6 +122,23 @@ public class BasicEmployeeService implements EmployeeService {
         int year = hireDate.getYear() % 100;
         long sequence = employeeRepository.nextEmployeeNumber();
         return String.format(Locale.ROOT, "EMP-%02d%04d", year, sequence);
+    }
+
+    // 이메일을 다른 값으로 바꿀 때만 중복 검사
+    private void validateEmailChange(Employee employee, String email) {
+        if (email == null || email.equals(employee.getEmail())) {
+            return;
+        }
+        validateDuplicateEmail(email);
+    }
+
+    // 부서를 바꿀 때만 부서 조회
+    private Department findDepartmentIfPresent(Long departmentId) {
+        if (departmentId == null) {
+            return null;
+        }
+        return departmentRepository.findById(departmentId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.DEPARTMENT_NOT_FOUND));
     }
 
     // 프로필 저장 로직
@@ -118,6 +164,60 @@ public class BasicEmployeeService implements EmployeeService {
         );
 
         return storedFileRepository.save(storedFile);
+    }
+
+    // 새 프로필이 오면 교체하고, 기존 프로필 메타데이터와 파일을 정리한다.
+    private void replaceProfile(Employee employee, MultipartFile profile) {
+        StoredFile newProfile = saveProfile(profile);
+        if (newProfile == null) {
+            return;
+        }
+        deleteFileOnRollback(newProfile.getStoragePath());
+
+        StoredFile oldProfile = employee.getStoredFile();
+        employee.changeProfile(newProfile);
+
+        if (oldProfile != null) {
+            storedFileRepository.delete(oldProfile);
+            deleteFileAfterCommit(oldProfile.getStoragePath());
+        }
+    }
+
+    // 트랜잭션이 커밋된 뒤에 파일을 지운다. 롤백되면 기존 파일은 그대로 남는다.
+    private void deleteFileAfterCommit(String storagePath) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            deleteFileQuietly(storagePath);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                deleteFileQuietly(storagePath);
+            }
+        });
+    }
+
+    // 트랜잭션이 롤백되면 이번 요청에서 새로 저장한 파일을 지운다.
+    private void deleteFileOnRollback(String storagePath) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status == STATUS_ROLLED_BACK) {
+                    deleteFileQuietly(storagePath);
+                }
+            }
+        });
+    }
+
+    private void deleteFileQuietly(String storagePath) {
+        try {
+            fileStorage.delete(storagePath);
+        } catch (IOException e) {
+            log.warn("프로필 파일 삭제에 실패했습니다. storagePath={}", storagePath, e);
+        }
     }
 
     // 저장 직후 직원의 정보 저장하기
