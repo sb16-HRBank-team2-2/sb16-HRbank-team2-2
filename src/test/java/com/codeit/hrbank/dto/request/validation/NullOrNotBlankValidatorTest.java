@@ -23,6 +23,7 @@ class NullOrNotBlankValidatorTest {
     void normalValue() {
         assertTrue(validator.isValid("김철수", null));
         assertTrue(validator.isValid("  대리  ", null));
+        assertTrue(validator.isValid("kim.cs@hrbank.com", null));
     }
 
     @Test
@@ -30,7 +31,6 @@ class NullOrNotBlankValidatorTest {
     void blankIsInvalid() {
         assertFalse(validator.isValid("", null));
         assertFalse(validator.isValid("   ", null));
-        assertFalse(validator.isValid("\t", null));
     }
 
     @Test
@@ -38,6 +38,22 @@ class NullOrNotBlankValidatorTest {
     void newlineIsInvalid() {
         assertFalse(validator.isValid("김\n철수", null));
         assertFalse(validator.isValid("김철수\r\n", null));
+    }
+
+    @Test
+    @DisplayName("유니코드 줄 구분자와 문단 구분자가 섞인 값은 거부한다")
+    void unicodeLineSeparatorIsInvalid() {
+        assertFalse(validator.isValid("김\u2028철수", null));
+        assertFalse(validator.isValid("김\u2029철수", null));
+    }
+
+    @Test
+    @DisplayName("탭, NEL 등 제어 문자가 섞인 값은 거부한다")
+    void controlCharacterIsInvalid() {
+        assertFalse(validator.isValid("김\t철수", null));
+        assertFalse(validator.isValid("김\u0085철수", null));
+        assertFalse(validator.isValid("김\u000B철수", null));
+        assertFalse(validator.isValid("김\u000C철수", null));
     }
 
     @Test

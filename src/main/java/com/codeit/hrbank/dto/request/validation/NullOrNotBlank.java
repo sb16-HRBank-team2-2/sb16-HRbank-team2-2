@@ -18,7 +18,7 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface NullOrNotBlank {
 
-    String message() default "공백만 입력하거나 줄바꿈을 포함할 수 없습니다.";
+    String message() default "공백만 입력하거나 줄바꿈·제어 문자를 포함할 수 없습니다.";
 
     Class<?>[] groups() default {};
 
