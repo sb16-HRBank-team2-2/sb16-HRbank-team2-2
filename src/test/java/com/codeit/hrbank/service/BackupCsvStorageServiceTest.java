@@ -22,7 +22,10 @@ import org.junit.jupiter.api.Test;
 class BackupCsvStorageServiceTest {
 
   private static final String FILE_NAME = "employee-backup.csv";
-  private static final byte[] CSV = "name\r\n김하늘\r\n".getBytes(StandardCharsets.UTF_8);
+  private static final String CSV =
+      "employeeNumber,name,email,departmentName,position,hireDate,status\r\n"
+          + "EMP-260001,김하늘,employee@example.com,개발팀,매니저,2026-12-01,ACTIVE\r\n";
+  private static final byte[] EXPECTED_BACKUP = ("\uFEFF" + CSV).getBytes(StandardCharsets.UTF_8);
 
   private final EmployeeCsvExportService exportService = mock(EmployeeCsvExportService.class);
   private final StoredFileService storedFileService = mock(StoredFileService.class);
@@ -30,17 +33,17 @@ class BackupCsvStorageServiceTest {
       new BasicBackupCsvStorageService(exportService, storedFileService);
 
   @Test
-  @DisplayName("CSV 바이트와 크기를 공통 파일 저장에 넘기고 파일 ID를 반환한다")
+  @DisplayName("UTF-8 BOM과 기존 7열 CSV의 바이트 및 전체 크기를 공통 파일 저장에 넘긴다")
   void savesCsvAndReturnsFileId() throws IOException {
     writeTestCsv();
 
     // 공통 서비스가 스트림을 읽는 시점에 UTF-8 데이터와 메타데이터가 일치하는지 확인한다.
     when(storedFileService.save(
-            eq(FILE_NAME), eq("text/csv"), eq((long) CSV.length),
+            eq(FILE_NAME), eq("text/csv"), eq((long) EXPECTED_BACKUP.length),
             eq(StoredFile.Purpose.BACKUP_CSV), any(InputStream.class)))
         .thenAnswer(invocation -> {
           InputStream input = invocation.getArgument(4);
-          assertThat(input.readAllBytes()).isEqualTo(CSV);
+          assertThat(input.readAllBytes()).isEqualTo(EXPECTED_BACKUP);
           return 42L;
         });
 
@@ -63,7 +66,7 @@ class BackupCsvStorageServiceTest {
     writeTestCsv();
     IOException failure = new IOException("공통 파일 저장 실패");
     when(storedFileService.save(
-            eq(FILE_NAME), eq("text/csv"), eq((long) CSV.length),
+            eq(FILE_NAME), eq("text/csv"), eq((long) EXPECTED_BACKUP.length),
             eq(StoredFile.Purpose.BACKUP_CSV), any(InputStream.class)))
         .thenThrow(failure);
 
@@ -74,7 +77,7 @@ class BackupCsvStorageServiceTest {
   private void writeTestCsv() throws IOException {
     doAnswer(invocation -> {
       OutputStream output = invocation.getArgument(0);
-      output.write(CSV);
+      output.write(CSV.getBytes(StandardCharsets.UTF_8));
       return null;
     }).when(exportService).writeEmployeeCsv(any(OutputStream.class));
   }

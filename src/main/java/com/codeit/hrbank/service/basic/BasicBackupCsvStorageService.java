@@ -18,6 +18,8 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class BasicBackupCsvStorageService implements BackupCsvStorageService {
 
+  private static final byte[] UTF_8_BOM = {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF};
+
   private final EmployeeCsvExportService employeeCsvExportService;
   private final StoredFileService storedFileService;
 
@@ -27,6 +29,8 @@ public class BasicBackupCsvStorageService implements BackupCsvStorageService {
     Path temporaryCsv = Files.createTempFile("hrbank-backup-", ".csv");
     try {
       try (OutputStream output = Files.newOutputStream(temporaryCsv)) {
+        // Excel이 백업 CSV를 바로 열 때 UTF-8로 인식하도록 파일 시작에 표시를 기록한다.
+        output.write(UTF_8_BOM);
         employeeCsvExportService.writeEmployeeCsv(output);
       }
 
