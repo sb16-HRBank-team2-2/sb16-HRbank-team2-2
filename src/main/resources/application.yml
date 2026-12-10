@@ -18,8 +18,8 @@ spring:
 
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/hrbank}
-    username: ${DB_USERNAME:hrbank_user}
-    password: ${DB_PASSWORD:hrbank1234}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:4257}
     driver-class-name: org.postgresql.Driver
 
 server:
