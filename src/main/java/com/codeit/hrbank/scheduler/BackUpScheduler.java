@@ -17,7 +17,6 @@ public class BackUpScheduler {
 
     private final BackupService backupService;
 
-    // #49의 구현사항이 .yml 설정 파일 지정이라서 일단 default값 설정으로 빼놓음
     @Scheduled(cron = "${hrbank.backup.cron:0 0 * * * *}")
     public void runScheduledBackUp() {
         backupService.runBackup(SYSTEM_WORKER);
