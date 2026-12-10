@@ -123,17 +123,7 @@ public class BasicEmployeeService implements EmployeeService {
 
     // 저장 직후 직원의 정보 저장하기
     private void recordCreatedEmployee(Employee employee, String memo, String ipAddress) {
-        Snapshot snapshot = new Snapshot(
-                employee.getName(),
-                employee.getEmail(),
-                employee.getEmployeeNumber(),
-                employee.getDepartment().getName(),
-                employee.getPosition(),
-                employee.getHireDate(),
-                employee.getStatus().name()
-        );
-
-        changeLogService.record(ChangeLogType.CREATED, null, snapshot, memo, ipAddress);
+        changeLogService.record(ChangeLogType.CREATED, null, Snapshot.from(employee), memo, ipAddress);
     }
 
     // 직원 등록 중 Rollback 발생 시 등록한 profile 제거 로직

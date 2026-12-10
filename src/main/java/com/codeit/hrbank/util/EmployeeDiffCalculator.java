@@ -1,5 +1,6 @@
 package com.codeit.hrbank.util;
 
+import com.codeit.hrbank.entity.Employee;
 import com.codeit.hrbank.entity.type.ChangeLogType;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -21,6 +22,21 @@ public final class EmployeeDiffCalculator {
             String position,
             LocalDate hireDate,
             String status) {
+
+        /**
+         * 직원 엔티티의 현재 상태로 이력용 스냅샷을 만든다.
+         * 수정 이력은 값을 바꾸기 "전"과 "후"에 각각 호출해야 한다.
+         */
+        public static Snapshot from(Employee employee) {
+            return new Snapshot(
+                    employee.getName(),
+                    employee.getEmail(),
+                    employee.getEmployeeNumber(),
+                    employee.getDepartment() == null ? null : employee.getDepartment().getName(),
+                    employee.getPosition(),
+                    employee.getHireDate(),
+                    employee.getStatus() == null ? null : employee.getStatus().name());
+        }
 
         private Map<String, String> toMap() {
             Map<String, String> values = new LinkedHashMap<>();
