@@ -14,7 +14,8 @@ import java.util.List;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface EmployeeRepository extends JpaRepository<Employee, Long> {
+public interface EmployeeRepository
+        extends JpaRepository<Employee, Long>, EmployeeRepositoryCustom {
 
   boolean existsByEmail(String email);
 
@@ -64,6 +65,7 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
     EmployeeStatus getStatus();
   }
 
+  // 사원번호 자동 생성
   @Query(
           // nextval : 시퀸스에서 다음 순번을 발급하고 시퀸스 상태를 갱신하는 PostgresSQL() 함수
           value = "SELECT nextval('employee_number_seq')",

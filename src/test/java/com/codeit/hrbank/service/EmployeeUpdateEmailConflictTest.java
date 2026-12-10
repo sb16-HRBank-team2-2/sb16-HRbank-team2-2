@@ -10,7 +10,6 @@ import com.codeit.hrbank.repository.DepartmentRepository;
 import com.codeit.hrbank.repository.EmployeeRepository;
 import com.codeit.hrbank.repository.StoredFileRepository;
 import com.codeit.hrbank.service.basic.BasicEmployeeService;
-import com.codeit.hrbank.storage.FileStorage;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.Optional;
@@ -37,7 +36,7 @@ class EmployeeUpdateEmailConflictTest {
     private final BasicEmployeeService basicEmployeeService = new BasicEmployeeService(
             employeeRepository,
             mock(DepartmentRepository.class),
-            mock(FileStorage.class),
+            mock(StoredFileService.class),
             mock(StoredFileRepository.class),
             mock(EmployeeMapper.class),
             changeLogService

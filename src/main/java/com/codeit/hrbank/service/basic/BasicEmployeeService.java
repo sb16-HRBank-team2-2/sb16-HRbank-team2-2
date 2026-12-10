@@ -14,29 +14,22 @@ import com.codeit.hrbank.repository.DepartmentRepository;
 import com.codeit.hrbank.repository.EmployeeRepository;
 import com.codeit.hrbank.repository.StoredFileRepository;
 import com.codeit.hrbank.service.ChangeLogService;
-import com.codeit.hrbank.util.EmployeeDiffCalculator.Snapshot;
 import com.codeit.hrbank.service.EmployeeService;
-import com.codeit.hrbank.storage.FileStorage;
+import com.codeit.hrbank.service.StoredFileService;
+import com.codeit.hrbank.util.EmployeeDiffCalculator.Snapshot;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.LocalDate;
 import java.util.Locale;
-import java.util.UUID;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
-import static org.springframework.transaction.support.TransactionSynchronization.STATUS_ROLLED_BACK;
-
-@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -44,7 +37,7 @@ public class BasicEmployeeService implements EmployeeService {
 
     private final EmployeeRepository employeeRepository;
     private final DepartmentRepository departmentRepository;
-    private final FileStorage fileStorage;
+    private final StoredFileService storedFileService;
     private final StoredFileRepository storedFileRepository;
     private final EmployeeMapper employeeMapper;
     private final ChangeLogService changeLogService;
@@ -177,23 +170,18 @@ public class BasicEmployeeService implements EmployeeService {
             return null;
         }
 
-        String storagePath = UUID.randomUUID().toString();
-
         try (InputStream inputStream = profile.getInputStream()) {
-            fileStorage.put(storagePath, inputStream);
+            Long fileId = storedFileService.save(
+                    profile.getOriginalFilename(),
+                    profile.getContentType(),
+                    profile.getSize(),
+                    StoredFile.Purpose.PROFILE_IMAGE,
+                    inputStream
+            );
+            return storedFileRepository.getReferenceById(fileId);
         } catch (IOException e) {
             throw new BusinessException(ErrorCode.FILE_UPLOAD_FAILED);
         }
-
-        StoredFile storedFile = new StoredFile(
-                profile.getOriginalFilename(),
-                profile.getContentType(),
-                profile.getSize(),
-                storagePath,
-                StoredFile.Purpose.PROFILE_IMAGE
-        );
-
-        return storedFileRepository.save(storedFile);
     }
 
     // 저장 직후 직원의 정보 저장하기
