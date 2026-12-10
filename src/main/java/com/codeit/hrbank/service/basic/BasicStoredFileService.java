@@ -9,7 +9,6 @@ import com.codeit.hrbank.service.StoredFileService;
 import com.codeit.hrbank.storage.FileStorage;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.nio.file.NoSuchFileException;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -92,7 +91,7 @@ public class BasicStoredFileService implements StoredFileService {
                 try {
                     fileStorage.delete(storagePath);
                 } catch (IOException e) {
-                    throw new UncheckedIOException("파일 삭제 실패: " + storagePath, e);
+                    log.error("커밋 후 파일 삭제 실패: {}", storagePath, e);
                 }
             }
         });
