@@ -17,6 +17,9 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Optional;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -24,6 +27,8 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.auditing.AuditingHandler;
+import org.springframework.data.auditing.CurrentDateTimeProvider;
 import org.springframework.test.util.ReflectionTestUtils;
 
 // 실제 JPA 조회를 사용해 최신 성공 이력과 변경 시각의 비교 기준을 검증한다.
@@ -37,13 +42,29 @@ class BackupRequirementServiceTest {
   private final BackupRequirementService service;
   private final EntityManager entityManager;
   private final EmployeeCsvExportService exportService;
+  private final AuditingHandler auditingHandler;
+
+  private Instant auditTime;
+
+  @BeforeEach
+  void controlAuditTime() {
+    // 실제 JPA 감사 리스너를 사용하면서 테스트에서 변경 전후 시각을 제어한다.
+    auditTime = BACKUP_STARTED_AT.minusSeconds(2);
+    auditingHandler.setDateTimeProvider(() -> Optional.of(auditTime));
+  }
+
+  @AfterEach
+  void restoreAuditTimeProvider() {
+    auditingHandler.setDateTimeProvider(CurrentDateTimeProvider.INSTANCE);
+  }
 
   @Autowired
   BackupRequirementServiceTest(BackupRequirementService service, EntityManager entityManager,
-      EmployeeCsvExportService exportService) {
+      EmployeeCsvExportService exportService, AuditingHandler auditingHandler) {
     this.service = service;
     this.entityManager = entityManager;
     this.exportService = exportService;
+    this.auditingHandler = auditingHandler;
   }
 
   @Test
@@ -86,6 +107,9 @@ class BackupRequirementServiceTest {
     Department department = persistDepartment();
     persistEmployee(department);
 
+    assertThat(service.isBackupRequired()).isFalse();
+    auditTime = BACKUP_STARTED_AT.plusSeconds(1);
+
     // 직원 변경 이력 없이 부서 이름만 바꿔도 새 백업이 필요해야 한다.
     department.update("새부서명", null, department.getEstablishedDate());
     entityManager.flush();
@@ -101,7 +125,10 @@ class BackupRequirementServiceTest {
   void ignoresRenameWhenDepartmentHasNoEmployees() {
     persistCompletedBackup();
     Department department = persistDepartment();
+    auditTime = BACKUP_STARTED_AT.plusSeconds(1);
     department.update("새부서명", null, department.getEstablishedDate());
+    entityManager.flush();
+    assertThat(department.getUpdatedAt()).isEqualTo(auditTime);
 
     assertThat(service.isBackupRequired()).isFalse();
   }
@@ -111,6 +138,8 @@ class BackupRequirementServiceTest {
     persistCompletedBackup();
     Department department = persistDepartment();
     persistEmployee(department);
+    assertThat(service.isBackupRequired()).isFalse();
+    auditTime = BACKUP_STARTED_AT.plusSeconds(1);
     department.update(department.getName(), "새 설명", department.getEstablishedDate().plusDays(1));
 
     // 공통 수정 시각을 쓰므로 이름 외 변경도 백업을 유발할 수 있다.
@@ -122,13 +151,10 @@ class BackupRequirementServiceTest {
     persistCompletedBackup();
     Department department = persistDepartment();
     persistEmployee(department);
+    auditTime = BACKUP_STARTED_AT.minusSeconds(1);
+    department.update("이전에 변경된 부서명", null, department.getEstablishedDate());
     entityManager.flush();
-
-    // 감사 리스너를 거치지 않고 이미 오래전에 수정된 부서의 상태를 재현한다.
-    entityManager.createQuery("update Department d set d.updatedAt = :at where d.id = :id")
-        .setParameter("at", BACKUP_STARTED_AT.minusSeconds(1))
-        .setParameter("id", department.getId())
-        .executeUpdate();
+    assertThat(department.getUpdatedAt()).isEqualTo(auditTime);
     entityManager.clear();
 
     assertThat(service.isBackupRequired()).isFalse();
@@ -136,8 +162,6 @@ class BackupRequirementServiceTest {
 
   private Department persistDepartment() {
     Department department = new Department("기존부서명", null, LocalDate.of(2026, 1, 1));
-    ReflectionTestUtils.setField(department, "createdAt", BACKUP_STARTED_AT.minusSeconds(2));
-    ReflectionTestUtils.setField(department, "updatedAt", BACKUP_STARTED_AT.minusSeconds(2));
     entityManager.persist(department);
     return department;
   }
