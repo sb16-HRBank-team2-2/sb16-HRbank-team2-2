@@ -1,11 +1,15 @@
 package com.codeit.hrbank.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.codeit.hrbank.dto.request.EmployeePageRequest;
 import com.codeit.hrbank.dto.request.EmployeeSearchRequest;
 import com.codeit.hrbank.entity.Department;
 import com.codeit.hrbank.entity.Employee;
+import com.codeit.hrbank.exception.BusinessException;
+import com.codeit.hrbank.exception.ErrorCode;
+
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -69,5 +73,37 @@ class EmployeeRepositoryPaginationTest {
         assertThat(nextRows)
                 .extracting(Employee::getId)
                 .containsExactly(secondId);
+    }
+
+    @Test
+    void cursor만_전달하면_INVALID_CURSOR_예외가_발생한다() {
+        EmployeeSearchRequest searchRequest = new EmployeeSearchRequest(
+                null, null, null, null, null, null, null
+        );
+        EmployeePageRequest pageRequest =
+                new EmployeePageRequest("name", "asc", 10, "김민수", null);
+
+        BusinessException exception = assertThrows(
+                BusinessException.class,
+                () -> employeeRepository.searchPage(searchRequest, pageRequest)
+        );
+
+        assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.INVALID_CURSOR);
+    }
+
+    @Test
+    void 입사일_cursor가_존재하지_않는_날짜면_INVALID_CURSOR_예외가_발생한다() {
+        EmployeeSearchRequest searchRequest = new EmployeeSearchRequest(
+                null, null, null, null, null, null, null
+        );
+        EmployeePageRequest pageRequest =
+                new EmployeePageRequest("hireDate", "asc", 10, "2026-02-30", 1L);
+
+        BusinessException exception = assertThrows(
+                BusinessException.class,
+                () -> employeeRepository.searchPage(searchRequest, pageRequest)
+        );
+
+        assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.INVALID_CURSOR);
     }
 }

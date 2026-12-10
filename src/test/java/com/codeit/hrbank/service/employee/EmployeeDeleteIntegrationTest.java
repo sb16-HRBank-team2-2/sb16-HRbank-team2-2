@@ -1,4 +1,4 @@
-package com.codeit.hrbank.service;
+package com.codeit.hrbank.service.employee;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -18,6 +18,7 @@ import com.codeit.hrbank.repository.ChangeLogRepository;
 import com.codeit.hrbank.repository.DepartmentRepository;
 import com.codeit.hrbank.repository.EmployeeRepository;
 import com.codeit.hrbank.repository.StoredFileRepository;
+import com.codeit.hrbank.service.EmployeeService;
 import com.codeit.hrbank.service.basic.BasicChangeLogService;
 import com.codeit.hrbank.service.basic.BasicEmployeeService;
 import com.codeit.hrbank.service.basic.BasicStoredFileService;

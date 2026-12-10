@@ -1,4 +1,4 @@
-package com.codeit.hrbank.service;
+package com.codeit.hrbank.service.employee;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -14,6 +14,7 @@ import com.codeit.hrbank.mapper.EmployeeMapper;
 import com.codeit.hrbank.repository.DepartmentRepository;
 import com.codeit.hrbank.repository.EmployeeRepository;
 import com.codeit.hrbank.repository.StoredFileRepository;
+import com.codeit.hrbank.service.ChangeLogService;
 import com.codeit.hrbank.service.basic.BasicEmployeeService;
 import com.codeit.hrbank.service.basic.BasicStoredFileService;
 import java.time.LocalDate;
@@ -72,5 +73,35 @@ class EmployeeServicePaginationTest {
         assertThat(response.hasNext()).isTrue();
         assertThat(response.nextCursor()).isEqualTo("박지수");
         assertThat(response.nextIdAfter()).isEqualTo(20L);
+    }
+
+    @Test
+    void 마지막_페이지에서는_다음_커서를_반환하지_않는다() {
+        EmployeeSearchRequest searchRequest = new EmployeeSearchRequest(
+                null, null, null, null, null, null, null
+        );
+        EmployeePageRequest pageRequest =
+                new EmployeePageRequest("name", "asc", 2, "김민수", 10L);
+
+        Employee last = mock(Employee.class);
+        EmployeeDto lastDto = new EmployeeDto(
+                20L, "박지수", "jisu@example.com", "EMP-260002",
+                1L, "개발팀", "개발자", LocalDate.of(2026, 12, 8),
+                EmployeeStatus.ACTIVE, null
+        );
+
+        when(employeeRepository.searchPage(searchRequest, pageRequest))
+                .thenReturn(List.of(last));
+        when(employeeRepository.countBySearchConditions(searchRequest)).thenReturn(2L);
+        when(employeeMapper.toDto(last)).thenReturn(lastDto);
+
+        CursorPageResponse<EmployeeDto> response = employeeService.search(searchRequest, pageRequest);
+
+        assertThat(response.content()).containsExactly(lastDto);
+        assertThat(response.size()).isEqualTo(1);
+        assertThat(response.totalElements()).isEqualTo(2L);
+        assertThat(response.hasNext()).isFalse();
+        assertThat(response.nextCursor()).isNull();
+        assertThat(response.nextIdAfter()).isNull();
     }
 }

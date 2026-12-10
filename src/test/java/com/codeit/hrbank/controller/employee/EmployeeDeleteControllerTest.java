@@ -1,10 +1,11 @@
-package com.codeit.hrbank.controller;
+package com.codeit.hrbank.controller.employee;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.codeit.hrbank.controller.EmployeeController;
 import com.codeit.hrbank.service.EmployeeService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
