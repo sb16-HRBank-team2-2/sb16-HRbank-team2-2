@@ -1,4 +1,4 @@
-package com.codeit.hrbank.controller;
+package com.codeit.hrbank.controller.employee;
 
 import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 
+import com.codeit.hrbank.controller.EmployeeController;
 import com.codeit.hrbank.dto.response.EmployeeDto;
 import com.codeit.hrbank.entity.type.EmployeeStatus;
 import com.codeit.hrbank.exception.BusinessException;

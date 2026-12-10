@@ -1,4 +1,4 @@
-package com.codeit.hrbank.service;
+package com.codeit.hrbank.service.employee;
 
 import com.codeit.hrbank.dto.request.EmployeeCreateRequest;
 import com.codeit.hrbank.entity.Department;
@@ -11,6 +11,7 @@ import com.codeit.hrbank.mapper.EmployeeMapper;
 import com.codeit.hrbank.repository.DepartmentRepository;
 import com.codeit.hrbank.repository.EmployeeRepository;
 import com.codeit.hrbank.repository.StoredFileRepository;
+import com.codeit.hrbank.service.ChangeLogService;
 import com.codeit.hrbank.service.basic.BasicEmployeeService;
 import com.codeit.hrbank.service.basic.BasicStoredFileService;
 import com.codeit.hrbank.storage.FileStorage;
