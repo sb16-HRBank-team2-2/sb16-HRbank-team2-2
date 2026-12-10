@@ -18,6 +18,7 @@ import com.codeit.hrbank.util.EmployeeDiffCalculator.Snapshot;
 import com.codeit.hrbank.service.EmployeeService;
 import com.codeit.hrbank.storage.FileStorage;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -103,6 +104,7 @@ public class BasicEmployeeService implements EmployeeService {
                 request.hireDate(),
                 request.status()
         );
+        flushTranslatingEmailConflict();
 
         changeLogService.record(ChangeLogType.UPDATED, before, Snapshot.from(employee),
                 request.memo(), ipAddress);
@@ -138,6 +140,35 @@ public class BasicEmployeeService implements EmployeeService {
         }
         return departmentRepository.findById(departmentId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.DEPARTMENT_NOT_FOUND));
+    }
+
+    // 다른 직원과 동시에 같은 이메일로 바꿔 사전 검사를 통과한 경우, DB 고유 제약 위반을 DUPLICATE_EMAIL로 바꾼다.
+    private void flushTranslatingEmailConflict() {
+        try {
+            employeeRepository.flush();
+        } catch (DataIntegrityViolationException e) {
+            if (isEmailUniqueViolation(e)) {
+                throw new BusinessException(ErrorCode.DUPLICATE_EMAIL);
+            }
+            throw e;
+        }
+    }
+
+    private boolean isEmailUniqueViolation(DataIntegrityViolationException e) {
+        Throwable cause = e;
+        while (cause != null) {
+            if (cause instanceof org.hibernate.exception.ConstraintViolationException violation
+                    && violation.getConstraintName() != null
+                    && violation.getConstraintName().toLowerCase(Locale.ROOT).contains("email")) {
+                return true;
+            }
+            String message = cause.getMessage();
+            if (message != null && message.toLowerCase(Locale.ROOT).contains("(email)")) {
+                return true;
+            }
+            cause = cause.getCause();
+        }
+        return false;
     }
 
     // 프로필 저장 로직
