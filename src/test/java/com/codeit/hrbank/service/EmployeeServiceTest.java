@@ -3,6 +3,7 @@ package com.codeit.hrbank.service;
 import com.codeit.hrbank.dto.request.EmployeeCreateRequest;
 import com.codeit.hrbank.entity.Department;
 import com.codeit.hrbank.entity.Employee;
+import com.codeit.hrbank.entity.StoredFile;
 import com.codeit.hrbank.entity.type.ChangeLogType;
 import com.codeit.hrbank.exception.BusinessException;
 import com.codeit.hrbank.exception.ErrorCode;
@@ -17,6 +18,9 @@ import java.time.LocalDate;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -24,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.isNull;
 import static org.mockito.Mockito.mock;
@@ -35,12 +40,14 @@ class EmployeeServiceTest {
     private final EmployeeRepository employeeRepository = mock(EmployeeRepository.class);
     private final DepartmentRepository departmentRepository = mock(DepartmentRepository.class);
     private final ChangeLogService changeLogService = mock(ChangeLogService.class);
+    private final FileStorage fileStorage = mock(FileStorage.class);
+    private final StoredFileRepository storedFileRepository = mock(StoredFileRepository.class);
 
     private final BasicEmployeeService basicEmployeeService = new BasicEmployeeService(
             employeeRepository,
             departmentRepository,
-            mock(FileStorage.class),
-            mock(StoredFileRepository.class),
+            fileStorage,
+            storedFileRepository,
             mock(EmployeeMapper.class),
             changeLogService
     );
@@ -114,5 +121,52 @@ class EmployeeServiceTest {
         );
 
         assertEquals(saved.getEmployeeNumber(), snapshotCaptor.getValue().employeeNumber());
+    }
+
+    @Test
+    void 직원_등록이_롤백되면_저장한_프로필을_삭제한다() throws Exception {
+        LocalDate hireDate = LocalDate.of(2026, 12, 8);
+        String ipAddress = "192.0.2.10";
+        EmployeeCreateRequest request = new EmployeeCreateRequest(
+                "홍길동", "test@gmail.com", 1L, "개발자", hireDate, null
+        );
+        Department department = new Department("개발팀", "백엔드 개발", hireDate);
+        MockMultipartFile profile = new MockMultipartFile(
+                "profile", "profile.png", "image/png", new byte[] {1}
+        );
+
+        when(departmentRepository.findById(request.departmentId()))
+                .thenReturn(Optional.of(department));
+        when(employeeRepository.nextEmployeeNumber()).thenReturn(1L);
+        when(storedFileRepository.save(any(StoredFile.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(employeeRepository.save(any(Employee.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        // 사진과 직원 정보 저장을 거친 뒤, 이력 저장에서 실패하게 한다.
+        doThrow(new IllegalStateException("이력 저장 실패"))
+                .when(changeLogService)
+                .record(eq(ChangeLogType.CREATED), isNull(), any(Snapshot.class),
+                        isNull(), eq(ipAddress));
+
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            assertThrows(IllegalStateException.class,
+                    () -> basicEmployeeService.create(request, profile, ipAddress));
+
+            // UUID로 만들어진 실제 저장 경로를 가져온다.
+            ArgumentCaptor<String> pathCaptor = ArgumentCaptor.forClass(String.class);
+            verify(fileStorage).put(pathCaptor.capture(), any());
+
+            // Spring이 트랜잭션을 롤백한 뒤 콜백을 부르는 상황을 재현한다.
+            for (TransactionSynchronization callback
+                    : TransactionSynchronizationManager.getSynchronizations()) {
+                callback.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK);
+            }
+
+            verify(fileStorage).delete(pathCaptor.getValue());
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
     }
 }
