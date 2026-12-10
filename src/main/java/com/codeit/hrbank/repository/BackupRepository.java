@@ -9,7 +9,8 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface BackupRepository extends JpaRepository<Backup, Long> {
+// 기존 JPA 조회와 QueryDSL 검색을 같은 저장소에서 사용할 수 있게 연결한다.
+public interface BackupRepository extends JpaRepository<Backup, Long>, BackupRepositoryCustom {
 
   // 같은 상태의 이력 중 시작 시각이 가장 최근인 한 건을 조회한다.
   // 시작 시각이 같으면 더 큰 ID를 우선해 조회 결과를 일정하게 유지한다.
@@ -19,4 +20,5 @@ public interface BackupRepository extends JpaRepository<Backup, Long> {
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select backup from Backup backup where backup.id = :id")
   Optional<Backup> findByIdForUpdate(@Param("id") Long id);
+
 }
