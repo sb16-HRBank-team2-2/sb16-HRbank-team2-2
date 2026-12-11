@@ -1,6 +1,11 @@
 package com.codeit.hrbank.service.basic;
 
+import com.codeit.hrbank.dto.request.EmployeeSearchRequest;
 import com.codeit.hrbank.dto.response.EmployeeCountDto;
+import com.codeit.hrbank.dto.response.EmployeeDistributionDto;
+import com.codeit.hrbank.entity.type.EmployeeStatus;
+import com.codeit.hrbank.exception.BusinessException;
+import com.codeit.hrbank.exception.ErrorCode;
 import com.codeit.hrbank.repository.EmployeeRepository;
 import com.codeit.hrbank.service.EmployeeCountService;
 import com.codeit.hrbank.service.EmployeeCountUnit;
@@ -45,6 +50,50 @@ public class BasicEmployeeCountService implements EmployeeCountService {
 
         return result;
     }
+
+    @Override
+    public long countEmployees(EmployeeStatus status, LocalDate fromDate, LocalDate toDate) {
+        LocalDate endDate = null;
+
+        if (fromDate != null) {
+            endDate = toDate == null ? LocalDate.now() : toDate;
+
+            if (fromDate.isAfter(endDate)) {
+                throw new BusinessException(ErrorCode.INVALID_DATE_RANGE);
+            }
+        }
+
+        EmployeeSearchRequest searchRequest = new EmployeeSearchRequest(
+                null, null, null, null, fromDate, endDate, status
+        );
+
+        return employeeRepository.countBySearchConditions(searchRequest);
+    }
+
+    @Override
+    public List<EmployeeDistributionDto> getDistribution(
+            String groupBy,
+            EmployeeStatus status
+    ) {
+        List<EmployeeRepository.DistributionCount> groups = switch (groupBy) {
+            case "department" -> employeeRepository.countGroupedByDepartment(status);
+            case "position" -> employeeRepository.countGroupedByPosition(status);
+            default -> throw new BusinessException(ErrorCode.INVALID_GROUP_BY);
+        };
+
+        long total = groups.stream()
+                .mapToLong(EmployeeRepository.DistributionCount::getCount)
+                .sum();
+
+        return groups.stream()
+                .map(group -> new EmployeeDistributionDto(
+                        group.getGroupKey(),
+                        group.getCount(),
+                        group.getCount() * 100.0 / total
+                ))
+                .toList();
+    }
+
     private LocalDate getPeriodEnd(LocalDate date, EmployeeCountUnit unit) {
         return switch (unit) {
             case DAY -> date;

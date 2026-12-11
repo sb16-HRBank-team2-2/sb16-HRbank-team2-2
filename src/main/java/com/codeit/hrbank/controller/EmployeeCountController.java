@@ -1,6 +1,8 @@
 package com.codeit.hrbank.controller;
 
 import com.codeit.hrbank.dto.response.EmployeeCountDto;
+import com.codeit.hrbank.dto.response.EmployeeDistributionDto;
+import com.codeit.hrbank.entity.type.EmployeeStatus;
 import com.codeit.hrbank.exception.BusinessException;
 import com.codeit.hrbank.exception.ErrorCode;
 import com.codeit.hrbank.service.EmployeeCountService;
@@ -20,14 +22,33 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/employees/stats")
+@RequestMapping("/api/employees")
 public class EmployeeCountController {
 
     private static final int MAX_TREND_PERIODS = 366;
 
     private final EmployeeCountService employeeCountService;
 
-    @GetMapping("/trend")
+    @GetMapping("/count")
+    public long countEmployees(
+            @RequestParam(name = "status", required = false) EmployeeStatus status,
+            @RequestParam(name = "fromDate", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam(name = "toDate", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate
+    ) {
+        return employeeCountService.countEmployees(status, fromDate, toDate);
+    }
+
+    @GetMapping("/stats/distribution")
+    public List<EmployeeDistributionDto> getDistribution(
+            @RequestParam(name = "groupBy", defaultValue = "department") String groupBy,
+            @RequestParam(name = "status", required = false) EmployeeStatus status
+    ) {
+        return employeeCountService.getDistribution(groupBy, status);
+    }
+
+    @GetMapping("/stats/trend")
     public List<EmployeeCountDto> getTrend(
             @RequestParam(name = "from", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
