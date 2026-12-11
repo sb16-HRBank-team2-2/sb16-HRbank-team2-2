@@ -129,8 +129,8 @@ public class EmployeeRepositoryImpl implements EmployeeRepositoryCustom {
         }
 
         if (StringUtils.hasText(request.employeeNumber())) {
-            // .eq : employeeNumber = request.employeeNumber()
-            conditions.and(employee.employeeNumber.eq(request.employeeNumber()));
+            // .contains : employeeNumber LIKE %값% (부분 일치, 수정 이력 사번 검색과 동일)
+            conditions.and(employee.employeeNumber.contains(request.employeeNumber().trim()));
         }
 
         if (StringUtils.hasText(request.departmentName())) {
