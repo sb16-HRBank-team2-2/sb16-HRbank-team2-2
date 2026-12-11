@@ -1,0 +1,195 @@
+package com.codeit.hrbank.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.codeit.hrbank.entity.Backup;
+import com.codeit.hrbank.entity.ChangeLog;
+import com.codeit.hrbank.entity.Department;
+import com.codeit.hrbank.entity.Employee;
+import com.codeit.hrbank.entity.StoredFile;
+import com.codeit.hrbank.entity.type.BackupStatus;
+import com.codeit.hrbank.entity.type.ChangeLogType;
+import com.codeit.hrbank.service.basic.BasicBackupRequirementService;
+import com.codeit.hrbank.service.basic.BasicEmployeeCsvExportService;
+import jakarta.persistence.EntityManager;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Optional;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.data.auditing.AuditingHandler;
+import org.springframework.data.auditing.CurrentDateTimeProvider;
+import org.springframework.test.util.ReflectionTestUtils;
+
+// 실제 JPA 조회를 사용해 최신 성공 이력과 변경 시각의 비교 기준을 검증한다.
+@DataJpaTest(
+    properties = {"spring.jpa.hibernate.ddl-auto=create-drop", "spring.sql.init.mode=never"})
+@Import({BasicBackupRequirementService.class, BasicEmployeeCsvExportService.class})
+class BackupRequirementServiceTest {
+
+  private static final Instant BACKUP_STARTED_AT = Instant.parse("2026-12-09T03:00:00Z");
+
+  private final BackupRequirementService service;
+  private final EntityManager entityManager;
+  private final EmployeeCsvExportService exportService;
+  private final AuditingHandler auditingHandler;
+
+  private Instant auditTime;
+
+  @BeforeEach
+  void controlAuditTime() {
+    // 실제 JPA 감사 리스너를 사용하면서 테스트에서 변경 전후 시각을 제어한다.
+    auditTime = BACKUP_STARTED_AT.minusSeconds(2);
+    auditingHandler.setDateTimeProvider(() -> Optional.of(auditTime));
+  }
+
+  @AfterEach
+  void restoreAuditTimeProvider() {
+    auditingHandler.setDateTimeProvider(CurrentDateTimeProvider.INSTANCE);
+  }
+
+  @Autowired
+  BackupRequirementServiceTest(BackupRequirementService service, EntityManager entityManager,
+      EmployeeCsvExportService exportService, AuditingHandler auditingHandler) {
+    this.service = service;
+    this.entityManager = entityManager;
+    this.exportService = exportService;
+    this.auditingHandler = auditingHandler;
+  }
+
+  @Test
+  @DisplayName("성공한 백업이 없으면 백업이 필요하다")
+  void requiresFirstBackup() {
+    assertThat(service.isBackupRequired()).isTrue();
+  }
+
+  @ParameterizedTest
+  @EnumSource(ChangeLogType.class)
+  @DisplayName("백업 시작 이후의 등록·수정·삭제 이력을 감지한다")
+  void detectsEachChangeType(ChangeLogType type) {
+    persistCompletedBackup();
+    persistChange(type, BACKUP_STARTED_AT.plusSeconds(1));
+
+    assertThat(service.isBackupRequired()).isTrue();
+  }
+
+  @Test
+  @DisplayName("백업 시작과 정확히 같은 시각의 변경도 감지한다")
+  void includesChangeAtBackupStart() {
+    persistCompletedBackup();
+    persistChange(ChangeLogType.UPDATED, BACKUP_STARTED_AT);
+
+    assertThat(service.isBackupRequired()).isTrue();
+  }
+
+  @Test
+  @DisplayName("백업 시작 이후 변경 이력이 없으면 새 백업이 필요 없다")
+  void ignoresChangesBeforeBackupStart() {
+    persistCompletedBackup();
+    persistChange(ChangeLogType.CREATED, BACKUP_STARTED_AT.minusSeconds(1));
+
+    assertThat(service.isBackupRequired()).isFalse();
+  }
+
+  @Test
+  void detectsDepartmentRenameAndExportsNewName() throws IOException {
+    persistCompletedBackup();
+    Department department = persistDepartment();
+    persistEmployee(department);
+
+    assertThat(service.isBackupRequired()).isFalse();
+    auditTime = BACKUP_STARTED_AT.plusSeconds(1);
+
+    // 직원 변경 이력 없이 부서 이름만 바꿔도 새 백업이 필요해야 한다.
+    department.update("새부서명", null, department.getEstablishedDate());
+    entityManager.flush();
+    entityManager.clear();
+
+    assertThat(service.isBackupRequired()).isTrue();
+    ByteArrayOutputStream csv = new ByteArrayOutputStream();
+    exportService.writeEmployeeCsv(csv);
+    assertThat(csv.toString(StandardCharsets.UTF_8)).contains(",새부서명,");
+  }
+
+  @Test
+  void ignoresRenameWhenDepartmentHasNoEmployees() {
+    persistCompletedBackup();
+    Department department = persistDepartment();
+    auditTime = BACKUP_STARTED_AT.plusSeconds(1);
+    department.update("새부서명", null, department.getEstablishedDate());
+    entityManager.flush();
+    assertThat(department.getUpdatedAt()).isEqualTo(auditTime);
+
+    assertThat(service.isBackupRequired()).isFalse();
+  }
+
+  @Test
+  void detectsDescriptionAndEstablishmentDateChangesThroughDepartmentAuditTime() {
+    persistCompletedBackup();
+    Department department = persistDepartment();
+    persistEmployee(department);
+    assertThat(service.isBackupRequired()).isFalse();
+    auditTime = BACKUP_STARTED_AT.plusSeconds(1);
+    department.update(department.getName(), "새 설명", department.getEstablishedDate().plusDays(1));
+
+    // 공통 수정 시각을 쓰므로 이름 외 변경도 백업을 유발할 수 있다.
+    assertThat(service.isBackupRequired()).isTrue();
+  }
+
+  @Test
+  void ignoresDepartmentUpdateBeforeLastSuccessfulBackup() {
+    persistCompletedBackup();
+    Department department = persistDepartment();
+    persistEmployee(department);
+    auditTime = BACKUP_STARTED_AT.minusSeconds(1);
+    department.update("이전에 변경된 부서명", null, department.getEstablishedDate());
+    entityManager.flush();
+    assertThat(department.getUpdatedAt()).isEqualTo(auditTime);
+    entityManager.clear();
+
+    assertThat(service.isBackupRequired()).isFalse();
+  }
+
+  private Department persistDepartment() {
+    Department department = new Department("기존부서명", null, LocalDate.of(2026, 1, 1));
+    entityManager.persist(department);
+    return department;
+  }
+
+  private void persistEmployee(Department department) {
+    entityManager.persist(new Employee(
+        "직원", "employee@example.com", "EMP-2026-001", department,
+        "매니저", LocalDate.of(2026, 1, 1), null));
+  }
+
+  // 완료 이력의 조회 기준을 고정해 실행 시간과 관계없이 같은 결과를 검증한다.
+  private void persistCompletedBackup() {
+    StoredFile file =
+        new StoredFile(
+            "backup.csv", "text/csv", 0L, "test/backup.csv", StoredFile.Purpose.BACKUP_CSV);
+    entityManager.persist(file);
+
+    Backup backup = Backup.createInProgress("system", BACKUP_STARTED_AT);
+    ReflectionTestUtils.setField(backup, "status", BackupStatus.COMPLETED);
+    ReflectionTestUtils.setField(backup, "endedAt", BACKUP_STARTED_AT.plusSeconds(60));
+    ReflectionTestUtils.setField(backup, "storedFile", file);
+    entityManager.persist(backup);
+  }
+
+  // 변경 시각을 직접 고정해 백업 시작 전·같은 시각·이후를 구분한다.
+  private void persistChange(ChangeLogType type, Instant at) {
+    ChangeLog changeLog = ChangeLog.create(type, "EMP-2026-001", "테스트 직원", null, "192.0.2.10");
+    ReflectionTestUtils.setField(changeLog, "at", at);
+    entityManager.persist(changeLog);
+  }
+}
