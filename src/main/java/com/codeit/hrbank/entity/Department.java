@@ -6,6 +6,8 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Objects;
+import java.util.UUID;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -44,6 +46,9 @@ public class Department {
     @LastModifiedDate
     private Instant updatedAt;
 
+    @Column(name = "backup_revision")
+    private UUID backupRevision = UUID.randomUUID();
+
     public Department(String name, String description, LocalDate establishedDate) {
         this.name = name;
         this.description = description;
@@ -51,6 +56,12 @@ public class Department {
     }
 
     public void update(String name, String description, LocalDate establishedDate) {
+        if (!Objects.equals(this.name, name)
+                || !Objects.equals(this.description, description)
+                || !Objects.equals(this.establishedDate, establishedDate)) {
+            // 변경마다 다른 값을 사용해 이전 백업이 새 변경을 처리하지 않도록 한다.
+            this.backupRevision = UUID.randomUUID();
+        }
         this.name = name;
         this.description = description;
         this.establishedDate = establishedDate;
