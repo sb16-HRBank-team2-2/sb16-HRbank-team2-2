@@ -21,7 +21,16 @@ public final class EmployeeDiffCalculator {
             String department,
             String position,
             LocalDate hireDate,
-            String status) {
+            String status,
+            Long profileImageId) {
+
+        /**
+         * 프로필 이미지가 없는 스냅샷을 만든다.
+         */
+        public Snapshot(String name, String email, String employeeNumber, String department,
+                        String position, LocalDate hireDate, String status) {
+            this(name, email, employeeNumber, department, position, hireDate, status, null);
+        }
 
         /**
          * 직원 엔티티의 현재 상태로 이력용 스냅샷을 만든다.
@@ -35,7 +44,8 @@ public final class EmployeeDiffCalculator {
                     employee.getDepartment() == null ? null : employee.getDepartment().getName(),
                     employee.getPosition(),
                     employee.getHireDate(),
-                    employee.getStatus() == null ? null : employee.getStatus().name());
+                    employee.getStatus() == null ? null : employee.getStatus().name(),
+                    employee.getStoredFile() == null ? null : employee.getStoredFile().getId());
         }
 
         private Map<String, String> toMap() {
@@ -47,6 +57,8 @@ public final class EmployeeDiffCalculator {
             values.put("position", position);
             values.put("hireDate", hireDate == null ? null : hireDate.toString());
             values.put("status", status);
+            // 사진만 교체해도 수정 이력과 메모·IP가 남도록 프로필 이미지 id도 비교한다.
+            values.put("profileImageId", profileImageId == null ? null : profileImageId.toString());
             return values;
         }
     }

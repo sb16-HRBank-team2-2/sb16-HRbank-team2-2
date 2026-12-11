@@ -9,6 +9,8 @@ import com.codeit.hrbank.dto.request.EmployeeCreateRequest;
 import com.codeit.hrbank.dto.request.EmployeeUpdateRequest;
 import com.codeit.hrbank.dto.response.EmployeeDto;
 import com.codeit.hrbank.exception.BusinessException;
+import com.codeit.hrbank.entity.type.ChangeLogType;
+import com.codeit.hrbank.repository.ChangeLogRepository;
 import com.codeit.hrbank.repository.EmployeeRepository;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -22,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.domain.Sort;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -54,6 +57,8 @@ class EmployeeProfileReplaceIntegrationTest {
   @Autowired private EmployeeService employeeService;
   @Autowired private StoredFileService storedFileService;
   @Autowired private EmployeeRepository employeeRepository;
+  @Autowired private ChangeLogService changeLogService;
+  @Autowired private ChangeLogRepository changeLogRepository;
   @Autowired private PlatformTransactionManager transactionManager;
 
   @DynamicPropertySource
@@ -114,6 +119,29 @@ class EmployeeProfileReplaceIntegrationTest {
     assertThatCode(() -> storedFileService.download(oldFileId)).doesNotThrowAnyException();
     assertThat(storageContains(oldBytes)).isTrue();
     assertThat(storageContains(newBytes)).isFalse();
+  }
+
+  @Test
+  void 프로필만_교체해도_변경_이력과_메모_IP가_남는다() {
+    EmployeeDto created = createEmployee("history", bytes("profile-A-history"));
+    Long oldFileId = created.profileImageId();
+
+    EmployeeDto updated = employeeService.update(created.id(),
+        new EmployeeUpdateRequest(null, null, null, null, null, null, "사진 교체"),
+        image("b.png", bytes("profile-B-history")), IP);
+
+    Long latestLogId = changeLogRepository.findAll(Sort.by(Sort.Direction.DESC, "id"))
+        .get(0).getId();
+    var detail = changeLogService.findDetail(latestLogId);
+
+    assertThat(detail.type()).isEqualTo(ChangeLogType.UPDATED);
+    assertThat(detail.memo()).isEqualTo("사진 교체");
+    assertThat(detail.ipAddress()).isEqualTo(IP);
+    assertThat(detail.diffs()).singleElement().satisfies(diff -> {
+      assertThat(diff.propertyName()).isEqualTo("profileImageId");
+      assertThat(diff.before()).isEqualTo(String.valueOf(oldFileId));
+      assertThat(diff.after()).isEqualTo(String.valueOf(updated.profileImageId()));
+    });
   }
 
   private EmployeeDto createEmployee(String key, byte[] profileBytes) {
