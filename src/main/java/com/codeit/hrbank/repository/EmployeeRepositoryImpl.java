@@ -47,7 +47,7 @@ public class EmployeeRepositoryImpl implements EmployeeRepositoryCustom {
 
         // 사용자가 선택한 필드(sortBy)의 정렬 규칙 만들기
         // OrderSpecifier : 정렬할 대상(필드나 표현식)과 정렬 방향을 담는 클래스
-        OrderSpecifier<?> sort = switch (pageRequest.sortBy()) {
+        OrderSpecifier<?> sort = switch (pageRequest.sortField()) {
             case "name" ->
                     ascending ? employee.name.asc() : employee.name.desc();
             case "employeeNumber" ->
@@ -78,7 +78,7 @@ public class EmployeeRepositoryImpl implements EmployeeRepositoryCustom {
                     : employee.id.lt(idAfter); // 내림차순
 
             // 실제 정렬에 사용한 필드를 기준으로 커서 조건 생성
-            BooleanExpression cursorCondition = switch (pageRequest.sortBy()) {
+            BooleanExpression cursorCondition = switch (pageRequest.sortField()) {
                 case "name" ->
                         afterCursor(employee.name, cursor, ascending, idAfterCondition);
                 case "employeeNumber" ->
