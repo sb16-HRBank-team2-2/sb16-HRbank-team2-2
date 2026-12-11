@@ -80,6 +80,17 @@ class EmployeeUpdateRequestValidationTest {
     }
 
     @Test
+    @DisplayName("금지된 제어 문자만 있는 메모는 null로 바꾸지 않고 거부한다")
+    void controlOnlyMemoIsNotNormalized() {
+        for (String memo : new String[] {"\u000B", "\f", " \u000B ", "\u001C"}) {
+            EmployeeUpdateRequest request = requestWithMemo(memo);
+
+            assertThat(request.memo()).isEqualTo(memo);
+            assertThat(validator.validate(request)).isNotEmpty();
+        }
+    }
+
+    @Test
     @DisplayName("이름은 기존처럼 줄바꿈을 허용하지 않는다")
     void nameStillRejectsLineBreak() {
         EmployeeUpdateRequest request = new EmployeeUpdateRequest("김\n철수", null, null, null, null, null, null);
