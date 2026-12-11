@@ -6,6 +6,7 @@ import com.codeit.hrbank.dto.response.ChangeLogDto;
 import com.codeit.hrbank.dto.response.CursorPageResponse;
 import com.codeit.hrbank.entity.type.ChangeLogType;
 import com.codeit.hrbank.util.EmployeeDiffCalculator.Snapshot;
+import java.time.Instant;
 
 public interface ChangeLogService {
 
@@ -35,4 +36,14 @@ public interface ChangeLogService {
      * @return 커서 페이지 응답
      */
     CursorPageResponse<ChangeLogDto> search(ChangeLogSearchRequest request);
+
+    /**
+     * 기간 안의 이력 건수를 조회한다.
+     * toDate를 생략하면 현재 시각, fromDate를 생략하면 toDate의 7일 전을 사용한다.
+     *
+     * @param fromDate 시작 시각 (선택, 포함)
+     * @param toDate   종료 시각 (선택, 포함)
+     * @return 이력 건수
+     */
+    long count(Instant fromDate, Instant toDate);
 }
