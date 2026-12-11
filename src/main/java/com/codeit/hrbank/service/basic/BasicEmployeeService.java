@@ -82,7 +82,7 @@ public class BasicEmployeeService implements EmployeeService {
 
     @Override
     @Transactional
-    public EmployeeDto update(Long id, EmployeeUpdateRequest request, String ipAddress) {
+    public EmployeeDto update(Long id, EmployeeUpdateRequest request, MultipartFile profile, String ipAddress) {
         // 동시 수정이 서로의 변경을 덮어쓰지 않도록 직원 행을 잠그고 조회한다.
         Employee employee = employeeRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.EMPLOYEE_NOT_FOUND));
@@ -101,6 +101,7 @@ public class BasicEmployeeService implements EmployeeService {
                 request.hireDate(),
                 request.status()
         );
+        replaceProfileIfPresent(employee, profile);
         flushTranslatingEmailConflict();
 
         changeLogService.record(ChangeLogType.UPDATED, before, Snapshot.from(employee),
@@ -246,6 +247,21 @@ public class BasicEmployeeService implements EmployeeService {
         } catch (IOException e) {
             throw new BusinessException(ErrorCode.FILE_UPLOAD_FAILED);
         }
+    }
+
+    /**
+     * 새 프로필 이미지가 있으면 저장해 직원에 연결하고, 예전 프로필 파일은 지운다.
+     * - 새 이미지가 없으면 기존 프로필을 그대로 둔다.
+     * - 예전 파일 정보는 같은 트랜잭션에서, 실제 파일은 커밋 후에 지워진다.
+     */
+    private void replaceProfileIfPresent(Employee employee, MultipartFile profile) {
+        StoredFile newProfile = saveProfile(profile);
+        if (newProfile == null) {
+            return;
+        }
+        Long oldProfileId = employee.getStoredFile() != null ? employee.getStoredFile().getId() : null;
+        employee.changeProfile(newProfile);
+        deleteProfileIfPresent(oldProfileId);
     }
 
     // 삭제된 직원의 프로필 파일 정리

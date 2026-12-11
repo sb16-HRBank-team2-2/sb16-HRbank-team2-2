@@ -78,7 +78,7 @@ class EmployeeUpdateServiceTest {
     void 직함_수정_시_변경되고_수정_전후로_이력을_기록한다() {
         Employee employee = givenEmployee();
 
-        basicEmployeeService.update(1L, request(null, null, "대리", null, "승진"), IP);
+        basicEmployeeService.update(1L, request(null, null, "대리", null, "승진"), null, IP);
 
         assertEquals("대리", employee.getPosition());
         Snapshot[] snapshots = recordedSnapshots();
@@ -91,7 +91,7 @@ class EmployeeUpdateServiceTest {
     void 값이_없는_항목은_기존_값을_유지한다() {
         Employee employee = givenEmployee();
 
-        basicEmployeeService.update(1L, request(null, null, null, null, null), IP);
+        basicEmployeeService.update(1L, request(null, null, null, null, null), null, IP);
 
         assertEquals("김철수", employee.getName());
         assertEquals("kim@hrbank.com", employee.getEmail());
@@ -106,7 +106,7 @@ class EmployeeUpdateServiceTest {
         when(employeeRepository.existsByEmail("lee@hrbank.com")).thenReturn(true);
 
         BusinessException ex = assertThrows(BusinessException.class, () ->
-                basicEmployeeService.update(1L, request("lee@hrbank.com", null, null, null, null), IP));
+                basicEmployeeService.update(1L, request("lee@hrbank.com", null, null, null, null), null, IP));
 
         assertEquals(ErrorCode.DUPLICATE_EMAIL, ex.getErrorCode());
         verify(changeLogService, never()).record(any(), any(), any(), any(), any());
@@ -116,7 +116,7 @@ class EmployeeUpdateServiceTest {
     void 자기_이메일을_그대로_보내면_중복_검사를_하지_않는다() {
         givenEmployee();
 
-        basicEmployeeService.update(1L, request("kim@hrbank.com", null, null, null, null), IP);
+        basicEmployeeService.update(1L, request("kim@hrbank.com", null, null, null, null), null, IP);
 
         verify(employeeRepository, never()).existsByEmail(anyString());
     }
@@ -126,7 +126,7 @@ class EmployeeUpdateServiceTest {
         when(employeeRepository.findByIdForUpdate(99L)).thenReturn(Optional.empty());
 
         BusinessException ex = assertThrows(BusinessException.class, () ->
-                basicEmployeeService.update(99L, request(null, null, "대리", null, null), IP));
+                basicEmployeeService.update(99L, request(null, null, "대리", null, null), null, IP));
 
         assertEquals(ErrorCode.EMPLOYEE_NOT_FOUND, ex.getErrorCode());
     }
@@ -138,11 +138,11 @@ class EmployeeUpdateServiceTest {
         when(departmentRepository.findById(2L)).thenReturn(Optional.of(planning));
         when(departmentRepository.findById(99L)).thenReturn(Optional.empty());
 
-        basicEmployeeService.update(1L, request(null, 2L, null, null, null), IP);
+        basicEmployeeService.update(1L, request(null, 2L, null, null, null), null, IP);
         assertEquals("기획팀", recordedSnapshots()[1].department());
 
         BusinessException ex = assertThrows(BusinessException.class, () ->
-                basicEmployeeService.update(1L, request(null, 99L, null, null, null), IP));
+                basicEmployeeService.update(1L, request(null, 99L, null, null, null), null, IP));
         assertEquals(ErrorCode.DEPARTMENT_NOT_FOUND, ex.getErrorCode());
     }
 
@@ -150,7 +150,7 @@ class EmployeeUpdateServiceTest {
     void 퇴사로_바꾸면_퇴사일이_기록된다() {
         Employee employee = givenEmployee();
 
-        basicEmployeeService.update(1L, request(null, null, null, EmployeeStatus.RESIGNED, null), IP);
+        basicEmployeeService.update(1L, request(null, null, null, EmployeeStatus.RESIGNED, null), null, IP);
 
         assertEquals(EmployeeStatus.RESIGNED, employee.getStatus());
         assertEquals(LocalDate.now(), employee.getResignedAt());
@@ -159,11 +159,11 @@ class EmployeeUpdateServiceTest {
     @Test
     void 퇴사한_직원을_다른_상태로_바꾸면_INVALID_EMPLOYEE_STATUS_예외가_발생하고_퇴사일은_유지된다() {
         Employee employee = givenEmployee();
-        basicEmployeeService.update(1L, request(null, null, null, EmployeeStatus.RESIGNED, null), IP);
+        basicEmployeeService.update(1L, request(null, null, null, EmployeeStatus.RESIGNED, null), null, IP);
         LocalDate resignedAt = employee.getResignedAt();
 
         BusinessException ex = assertThrows(BusinessException.class, () ->
-                basicEmployeeService.update(1L, request(null, null, null, EmployeeStatus.ACTIVE, null), IP));
+                basicEmployeeService.update(1L, request(null, null, null, EmployeeStatus.ACTIVE, null), null, IP));
 
         assertEquals(ErrorCode.INVALID_EMPLOYEE_STATUS, ex.getErrorCode());
         assertEquals(EmployeeStatus.RESIGNED, employee.getStatus());
