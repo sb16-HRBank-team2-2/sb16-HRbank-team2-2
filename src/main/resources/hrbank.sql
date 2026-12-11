@@ -14,7 +14,8 @@ CREATE TABLE department (
     description VARCHAR(500),
     established_date DATE NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    backup_revision UUID DEFAULT gen_random_uuid()
 );
 
 CREATE TABLE employee (

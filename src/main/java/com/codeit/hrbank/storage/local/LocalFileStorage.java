@@ -4,6 +4,8 @@ import com.codeit.hrbank.storage.FileStorage;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
@@ -55,5 +57,15 @@ public class LocalFileStorage implements FileStorage {
     @Override
     public InputStream get(String storagePath) throws IOException {
         return Files.newInputStream(resolveStoragePath(storagePath));
+    }
+
+    @Override
+    public boolean isReadable(String storagePath, long expectedSize) throws IOException {
+        try (FileChannel file = FileChannel.open(resolveStoragePath(storagePath), StandardOpenOption.READ)) {
+            // 전체 CSV를 읽지 않고 같은 파일 핸들에서 저장 크기와 읽기 가능 여부를 확인한다.
+            return expectedSize > 0
+                    && file.size() == expectedSize
+                    && file.read(ByteBuffer.allocate(1)) == 1;
+        }
     }
 }

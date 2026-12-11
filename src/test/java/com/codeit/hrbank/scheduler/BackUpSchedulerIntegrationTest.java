@@ -1,13 +1,13 @@
 package com.codeit.hrbank.scheduler;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
 import com.codeit.hrbank.entity.type.BackupStatus;
 import com.codeit.hrbank.repository.BackupRepository;
 import com.codeit.hrbank.storage.FileStorage;
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
@@ -32,8 +32,7 @@ class BackUpSchedulerIntegrationTest {
   @Test
   void scheduledRunsCommitCompletedAndSkippedHistoriesAsSystem()
       throws InterruptedException, IOException {
-    when(fileStorage.get(anyString())).thenAnswer(
-        invocation -> new ByteArrayInputStream(new byte[] {1}));
+    when(fileStorage.isReadable(anyString(), anyLong())).thenReturn(true);
     // 스케줄러를 직접 호출하지 않고 실제 cron 실행이 이력을 커밋할 때까지 기다린다.
     long deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos();
     var skipped = backupRepository.findFirstByStatusOrderByStartedAtDescIdDesc(BackupStatus.SKIPPED);

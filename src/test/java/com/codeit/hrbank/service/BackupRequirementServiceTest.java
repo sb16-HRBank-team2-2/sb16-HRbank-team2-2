@@ -1,6 +1,7 @@
 package com.codeit.hrbank.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
@@ -15,7 +16,6 @@ import com.codeit.hrbank.service.basic.BasicBackupRequirementService;
 import com.codeit.hrbank.service.basic.BasicEmployeeCsvExportService;
 import com.codeit.hrbank.storage.FileStorage;
 import jakarta.persistence.EntityManager;
-import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -36,7 +36,7 @@ import org.springframework.data.auditing.CurrentDateTimeProvider;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-// 직원 변경은 처리 상태로, 부서 변경은 감사 시각으로 판단하는지 검증한다.
+// 직원과 부서 변경 모두 아직 백업에 반영되지 않았는지 검증한다.
 @DataJpaTest(
     properties = {"spring.jpa.hibernate.ddl-auto=create-drop", "spring.sql.init.mode=never"})
 @Import({BasicBackupRequirementService.class, BasicEmployeeCsvExportService.class})
@@ -57,8 +57,7 @@ class BackupRequirementServiceTest {
     // 실제 JPA 감사 리스너를 사용하면서 테스트에서 변경 전후 시각을 제어한다.
     auditTime = BACKUP_STARTED_AT.minusSeconds(2);
     auditingHandler.setDateTimeProvider(() -> Optional.of(auditTime));
-    when(fileStorage.get(anyString())).thenAnswer(
-        invocation -> new ByteArrayInputStream(new byte[] {1}));
+    when(fileStorage.isReadable(anyString(), anyLong())).thenReturn(true);
   }
 
   @AfterEach
@@ -143,7 +142,7 @@ class BackupRequirementServiceTest {
   }
 
   @Test
-  void detectsDescriptionAndEstablishmentDateChangesThroughDepartmentAuditTime() {
+  void detectsDescriptionAndEstablishmentDateChanges() {
     persistCompletedBackup();
     Department department = persistDepartment();
     persistEmployee(department);
@@ -151,12 +150,12 @@ class BackupRequirementServiceTest {
     auditTime = BACKUP_STARTED_AT.plusSeconds(1);
     department.update(department.getName(), "새 설명", department.getEstablishedDate().plusDays(1));
 
-    // 공통 수정 시각을 쓰므로 이름 외 변경도 백업을 유발할 수 있다.
+    // 팀에서 합의한 부서 변경 감지 범위에는 이름 외 변경도 포함된다.
     assertThat(service.isBackupRequired()).isTrue();
   }
 
   @Test
-  void ignoresDepartmentUpdateBeforeLastSuccessfulBackup() {
+  void detectsPendingDepartmentUpdateDatedBeforeLastSuccessfulBackup() {
     persistCompletedBackup();
     Department department = persistDepartment();
     persistEmployee(department);
@@ -166,11 +165,12 @@ class BackupRequirementServiceTest {
     assertThat(department.getUpdatedAt()).isEqualTo(auditTime);
     entityManager.clear();
 
-    assertThat(service.isBackupRequired()).isFalse();
+    assertThat(service.isBackupRequired()).isTrue();
   }
 
   private Department persistDepartment() {
     Department department = new Department("기존부서명", null, LocalDate.of(2026, 1, 1));
+    ReflectionTestUtils.setField(department, "backupRevision", null);
     entityManager.persist(department);
     return department;
   }

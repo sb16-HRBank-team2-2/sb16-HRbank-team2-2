@@ -24,14 +24,14 @@ public class BasicBackupRequirementService implements BackupRequirementService {
 
   @Override
   public boolean isBackupRequired() {
-    // 직원 변경은 커밋 후 처리 여부로 판단하고, 부서는 기존 감사 시각을 사용한다.
-    if (changeLogRepository.existsByBackupProcessedFalse()) {
+    // 직원과 소속 부서 모두 아직 백업에 반영하지 않은 변경이 있는지 확인한다.
+    if (changeLogRepository.existsByBackupProcessedFalse()
+        || employeeRepository.existsByDepartment_BackupRevisionIsNotNull()) {
       return true;
     }
     return backupRepository
         .findFirstByStatusOrderByStartedAtDescIdDesc(BackupStatus.COMPLETED)
-        .map(backup -> employeeRepository.existsByDepartment_UpdatedAtGreaterThanEqual(
-            backup.getStartedAt()) || !isReadable(backup.getStoredFile()))
+        .map(backup -> !isReadable(backup.getStoredFile()))
         .orElse(true);
   }
 
@@ -40,8 +40,8 @@ public class BasicBackupRequirementService implements BackupRequirementService {
       return false;
     }
     // 메타데이터가 남아도 실제 CSV를 열 수 있는지는 저장소에서 확인한다.
-    try (var input = fileStorage.get(file.getStoragePath())) {
-      return input.read() != -1;
+    try {
+      return fileStorage.isReadable(file.getStoragePath(), file.getSize());
     } catch (IOException | IllegalArgumentException exception) {
       return false;
     }

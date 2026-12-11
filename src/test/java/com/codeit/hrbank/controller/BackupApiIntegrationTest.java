@@ -2,7 +2,9 @@ package com.codeit.hrbank.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -62,6 +64,7 @@ class BackupApiIntegrationTest {
     changeLogRepository.deleteAll();
     when(fileStorage.get(anyString())).thenAnswer(
         invocation -> new ByteArrayInputStream(new byte[] {1}));
+    when(fileStorage.isReadable(anyString(), anyLong())).thenReturn(true);
     mvc = MockMvcBuilders.webAppContextSetup(applicationContext).build();
   }
 
@@ -74,6 +77,7 @@ class BackupApiIntegrationTest {
     Number fileId = JsonPath.read(first.getResponse().getContentAsString(), "$.fileId");
     String lostPath = storedFileRepository.findById(fileId.longValue()).orElseThrow().getStoragePath();
     when(fileStorage.get(lostPath)).thenThrow(new NoSuchFileException(lostPath));
+    when(fileStorage.isReadable(eq(lostPath), anyLong())).thenReturn(false);
 
     mvc.perform(get("/api/files/" + fileId + "/download")).andExpect(status().isNotFound());
     var recovered = mvc.perform(post("/api/backups"))

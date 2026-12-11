@@ -7,6 +7,7 @@ import com.codeit.hrbank.exception.BusinessException;
 import com.codeit.hrbank.exception.ErrorCode;
 import com.codeit.hrbank.repository.BackupRepository;
 import com.codeit.hrbank.repository.ChangeLogRepository;
+import com.codeit.hrbank.repository.DepartmentRepository;
 import com.codeit.hrbank.repository.StoredFileRepository;
 import com.codeit.hrbank.service.BackupHistoryService;
 import java.time.Instant;
@@ -27,11 +28,14 @@ public class BasicBackupHistoryService implements BackupHistoryService {
     private final StoredFileRepository storedFileRepository;
 
     private final ChangeLogRepository changeLogRepository;
+    private final DepartmentRepository departmentRepository;
 
     @Override
     @Transactional(readOnly = true)
-    public List<Long> findPendingEmployeeChangeIds() {
-        return changeLogRepository.findPendingBackupIds();
+    public PendingBackupChanges findPendingChanges() {
+        return new PendingBackupChanges(
+            changeLogRepository.findPendingBackupIds(),
+            departmentRepository.findPendingBackupRevisions());
     }
 
     @Override
@@ -54,13 +58,14 @@ public class BasicBackupHistoryService implements BackupHistoryService {
     @Override
     @Transactional
     public BackupDto completeBackup(Long backupId, Long fileId, Instant endedAt) {
-        return completeBackup(backupId, fileId, endedAt, List.of());
+        return completeBackup(
+            backupId, fileId, endedAt, new PendingBackupChanges(List.of(), List.of()));
     }
 
     @Override
     @Transactional
     public BackupDto completeBackup(
-            Long backupId, Long fileId, Instant endedAt, List<Long> employeeChangeIds) {
+            Long backupId, Long fileId, Instant endedAt, PendingBackupChanges changes) {
         Backup backup =
                 backupRepository
                         .findByIdForUpdate(backupId)
@@ -73,10 +78,16 @@ public class BasicBackupHistoryService implements BackupHistoryService {
 
         backup.complete(csvFile, endedAt);
 
-        // CSV를 읽기 전에 확인한 ID만 완료 상태와 같은 트랜잭션에서 처리한다.
+        // CSV를 읽기 전에 확인한 직원 이력과 부서 버전만 함께 완료 처리한다.
+        var employeeChangeIds = changes.employeeChangeIds();
         for (int start = 0; start < employeeChangeIds.size(); start += CHANGE_UPDATE_BATCH_SIZE) {
             int end = Math.min(start + CHANGE_UPDATE_BATCH_SIZE, employeeChangeIds.size());
             changeLogRepository.markBackupProcessed(employeeChangeIds.subList(start, end));
+        }
+        var departmentRevisions = changes.departmentRevisions();
+        for (int start = 0; start < departmentRevisions.size(); start += CHANGE_UPDATE_BATCH_SIZE) {
+            int end = Math.min(start + CHANGE_UPDATE_BATCH_SIZE, departmentRevisions.size());
+            departmentRepository.markBackupProcessed(departmentRevisions.subList(start, end));
         }
 
         // 트랜잭션이 끝날 때 JPA가 조회한 백업의 변경을 저장한다.
