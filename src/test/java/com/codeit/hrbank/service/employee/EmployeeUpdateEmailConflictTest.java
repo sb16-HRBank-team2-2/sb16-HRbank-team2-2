@@ -68,7 +68,7 @@ class EmployeeUpdateEmailConflictTest {
         doThrow(violation("employee_email_key")).when(employeeRepository).flush();
 
         BusinessException ex = assertThrows(BusinessException.class, () ->
-                basicEmployeeService.update(1L, emailChange("lee@hrbank.com"), IP));
+                basicEmployeeService.update(1L, emailChange("lee@hrbank.com"), null, IP));
 
         assertEquals(ErrorCode.DUPLICATE_EMAIL, ex.getErrorCode());
         verify(changeLogService, never()).record(any(), any(), any(), any(), any());
@@ -80,7 +80,7 @@ class EmployeeUpdateEmailConflictTest {
         doThrow(violation("fk_employee_department")).when(employeeRepository).flush();
 
         assertThrows(DataIntegrityViolationException.class, () ->
-                basicEmployeeService.update(1L, emailChange("lee@hrbank.com"), IP));
+                basicEmployeeService.update(1L, emailChange("lee@hrbank.com"), null, IP));
         verify(changeLogService, never()).record(any(), any(), any(), any(), any());
     }
 }

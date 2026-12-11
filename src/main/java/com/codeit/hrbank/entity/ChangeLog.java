@@ -48,6 +48,9 @@ public class ChangeLog {
     @Column(name = "changed_at", nullable = false, updatable = false)
     private Instant at;
 
+    @Column(name = "backup_processed", nullable = false)
+    private boolean backupProcessed;
+
     @OneToMany(mappedBy = "changeLog", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ChangeLogDiff> diffs = new ArrayList<>();
 

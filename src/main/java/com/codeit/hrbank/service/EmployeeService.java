@@ -14,7 +14,7 @@ public interface EmployeeService {
 
     EmployeeDto get(Long id);
 
-    EmployeeDto update(Long id, EmployeeUpdateRequest request, String ipAddress);
+    EmployeeDto update(Long id, EmployeeUpdateRequest request, MultipartFile profile, String ipAddress);
 
     void delete(Long id, String ipAddress);
 

@@ -61,7 +61,7 @@ class BackupEmployeeFileIntegrationTest {
     assertThat(backupService.runBackup(WORKER).status()).isEqualTo(BackupStatus.SKIPPED);
 
     employeeService.update(
-        employeeId, new EmployeeUpdateRequest(null, null, null, "새 직함", null, null, null), WORKER);
+        employeeId, new EmployeeUpdateRequest(null, null, null, "새 직함", null, null, null), null, WORKER);
     assertThat(downloadCsv(backupService.runBackup(WORKER)))
         .contains("검증직원," + EMAIL + ",검증팀,새 직함,");
 

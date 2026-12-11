@@ -1,8 +1,12 @@
 package com.codeit.hrbank.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -18,7 +22,9 @@ import com.codeit.hrbank.repository.ChangeLogRepository;
 import com.codeit.hrbank.repository.StoredFileRepository;
 import com.codeit.hrbank.storage.FileStorage;
 import com.jayway.jsonpath.JsonPath;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.nio.file.NoSuchFileException;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -51,12 +57,39 @@ class BackupApiIntegrationTest {
   private MockMvc mvc;
 
   @BeforeEach
-  void setUp() {
+  void setUp() throws IOException {
     // 서비스가 별도로 커밋한 이력과 파일은 각 시나리오가 시작하기 전에 정리한다.
     backupRepository.deleteAll();
     storedFileRepository.deleteAll();
     changeLogRepository.deleteAll();
+    when(fileStorage.get(anyString())).thenAnswer(
+        invocation -> new ByteArrayInputStream(new byte[] {1}));
+    when(fileStorage.isReadable(anyString(), anyLong())).thenReturn(true);
     mvc = MockMvcBuilders.webAppContextSetup(applicationContext).build();
+  }
+
+  @Test
+  void recreatesMissingLatestCsvWithoutEmployeeChanges() throws Exception {
+    var first = mvc.perform(post("/api/backups"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("COMPLETED"))
+        .andReturn();
+    Number fileId = JsonPath.read(first.getResponse().getContentAsString(), "$.fileId");
+    String lostPath = storedFileRepository.findById(fileId.longValue()).orElseThrow().getStoragePath();
+    when(fileStorage.get(lostPath)).thenThrow(new NoSuchFileException(lostPath));
+    when(fileStorage.isReadable(eq(lostPath), anyLong())).thenReturn(false);
+
+    mvc.perform(get("/api/files/" + fileId + "/download")).andExpect(status().isNotFound());
+    var recovered = mvc.perform(post("/api/backups"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("COMPLETED"))
+        .andReturn();
+    Number newId = JsonPath.read(recovered.getResponse().getContentAsString(), "$.fileId");
+    assertThat(newId.longValue()).isNotEqualTo(fileId.longValue());
+    mvc.perform(get("/api/files/" + newId + "/download")).andExpect(status().isOk());
+    mvc.perform(post("/api/backups"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("SKIPPED"));
   }
 
   @Test
@@ -91,6 +124,36 @@ class BackupApiIntegrationTest {
 
     mvc.perform(get("/api/backups/latest").param("status", "UNKNOWN"))
         .andExpect(status().isBadRequest());
+  }
+
+  @Test
+  void acknowledgesOnlyCapturedChangesAndOnlyAfterSuccessfulBackup() throws Exception {
+    var earlierChange = changeLogRepository.save(ChangeLog.create(
+        ChangeLogType.UPDATED, "EMP-TEST-001", "테스트 직원", null, "127.0.0.1"));
+    // 첫 파일 저장은 실패하고, 다음 파일 저장 도중 커밋된 변경은 다음 회차에 남긴다.
+    doThrow(new IOException("CSV 쓰기 실패")).doNothing().doAnswer(invocation -> {
+      changeLogRepository.save(ChangeLog.create(
+          ChangeLogType.UPDATED, "EMP-TEST-002", "나중 변경", null, "127.0.0.1"));
+      return null;
+    }).doNothing().when(fileStorage).put(anyString(), any());
+
+    mvc.perform(post("/api/backups")).andExpect(status().isInternalServerError());
+    assertThat(changeLogRepository.findPendingBackupIds())
+        .containsExactly(earlierChange.getId());
+
+    mvc.perform(post("/api/backups"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("COMPLETED"));
+    assertThat(changeLogRepository.findPendingBackupIds())
+        .hasSize(1)
+        .doesNotContain(earlierChange.getId());
+
+    mvc.perform(post("/api/backups"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("COMPLETED"));
+    mvc.perform(post("/api/backups"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("SKIPPED"));
   }
 
   @Test

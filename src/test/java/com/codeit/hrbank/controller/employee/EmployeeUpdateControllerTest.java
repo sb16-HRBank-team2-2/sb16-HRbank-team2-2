@@ -56,7 +56,7 @@ class EmployeeUpdateControllerTest {
                 EmployeeStatus.ACTIVE, null
         );
 
-        given(employeeService.update(employeeId, request, ipAddress)).willReturn(response);
+        given(employeeService.update(employeeId, request, null, ipAddress)).willReturn(response);
 
         mockMvc.perform(multipart(HttpMethod.PATCH, URL, employeeId)
                         .file(employeePart("""
@@ -73,7 +73,7 @@ class EmployeeUpdateControllerTest {
                 .andExpect(jsonPath("$.name").value("김민수"))
                 .andExpect(jsonPath("$.position").value("선임 개발자"));
 
-        verify(employeeService).update(employeeId, request, ipAddress);
+        verify(employeeService).update(employeeId, request, null, ipAddress);
     }
 
     @Test

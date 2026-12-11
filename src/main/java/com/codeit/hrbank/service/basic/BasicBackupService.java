@@ -61,8 +61,10 @@ public class BasicBackupService implements BackupService {
     Long backupId = backupHistoryService.createInProgress(worker, startedAt);
     Long csvFileId = null;
     try {
+      var pendingChanges = backupHistoryService.findPendingChanges();
       csvFileId = backupCsvStorageService.saveEmployeeCsv("backup-" + backupId + ".csv");
-      return backupHistoryService.completeBackup(backupId, csvFileId, Instant.now());
+      return backupHistoryService.completeBackup(
+          backupId, csvFileId, Instant.now(), pendingChanges);
     } catch (IOException | RuntimeException failure) {
       Instant endedAt = Instant.now();
       if (csvFileId != null) {

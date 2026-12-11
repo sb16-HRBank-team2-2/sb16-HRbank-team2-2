@@ -3,6 +3,8 @@ package com.codeit.hrbank.service;
 import com.codeit.hrbank.dto.response.BackupDto;
 
 import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
 
 public interface BackupHistoryService {
 
@@ -14,6 +16,13 @@ public interface BackupHistoryService {
 
     // CSV 저장 후 받은 파일 ID로 기존 백업 이력을 완료 처리한다.
     BackupDto completeBackup(Long backupId, Long fileId, Instant endedAt);
+
+    record PendingBackupChanges(List<Long> employeeChangeIds, List<UUID> departmentRevisions) {}
+
+    PendingBackupChanges findPendingChanges();
+
+    BackupDto completeBackup(
+        Long backupId, Long fileId, Instant endedAt, PendingBackupChanges changes);
 
     // 실패 로그를 저장하지 못한 경우에도 fileId를 null로 전달해 실패 이력을 남긴다.
     BackupDto failBackup(Long backupId, Long fileId, Instant endedAt);
