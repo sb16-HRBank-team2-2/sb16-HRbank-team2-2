@@ -12,6 +12,7 @@ import com.codeit.hrbank.repository.BackupRepository;
 import com.codeit.hrbank.repository.BackupRepositoryCustom.SortDirection;
 import com.codeit.hrbank.repository.BackupRepositoryCustom.SortField;
 import com.codeit.hrbank.service.BackupQueryService;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +25,15 @@ public class BasicBackupQueryService implements BackupQueryService {
     private static final int MAX_PAGE_SIZE = 100;
 
     private final BackupRepository backupRepository;
+
+    // #37의 정렬 기준을 그대로 사용하고 조회 트랜잭션 안에서 파일 ID까지 변환한다.
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<BackupDto> findLatest(String status) {
+        BackupStatus requestedStatus = status == null ? BackupStatus.COMPLETED : parseStatus(status);
+        return backupRepository.findFirstByStatusOrderByStartedAtDescIdDesc(requestedStatus)
+                .map(this::toDto);
+    }
 
     // 조회 트랜잭션 안에서 파일 ID까지 읽고, 저장소의 커서와 전체 건수를 보존한다.
     @Override

@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -56,6 +57,40 @@ class BackupApiIntegrationTest {
     storedFileRepository.deleteAll();
     changeLogRepository.deleteAll();
     mvc = MockMvcBuilders.webAppContextSetup(applicationContext).build();
+  }
+
+  @Test
+  void returnsJsonNullWhenNoCompletedBackupExists() throws Exception {
+    saveFailedBackup("192.0.2.10", Instant.parse("2026-12-10T01:00:00Z"));
+
+    mvc.perform(get("/api/backups/latest"))
+        .andExpect(status().isOk())
+        .andExpect(content().contentTypeCompatibleWith("application/json"))
+        .andExpect(content().string("null"));
+  }
+
+  @Test
+  void defaultsToCompletedAndSupportsAnExplicitStatus() throws Exception {
+    var completed = mvc.perform(post("/api/backups"))
+        .andExpect(status().isOk())
+        .andReturn();
+    Number completedId = JsonPath.read(completed.getResponse().getContentAsString(), "$.id");
+    Long failedId = saveFailedBackup("192.0.2.10", Instant.now().plusSeconds(60));
+
+    mvc.perform(get("/api/backups/latest"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").value(completedId.intValue()))
+        .andExpect(jsonPath("$.status").value("COMPLETED"))
+        .andExpect(jsonPath("$.endedAt").isString())
+        .andExpect(jsonPath("$.fileId").isNumber());
+
+    mvc.perform(get("/api/backups/latest").param("status", "FAILED"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").value(failedId.intValue()))
+        .andExpect(jsonPath("$.status").value("FAILED"));
+
+    mvc.perform(get("/api/backups/latest").param("status", "UNKNOWN"))
+        .andExpect(status().isBadRequest());
   }
 
   @Test
