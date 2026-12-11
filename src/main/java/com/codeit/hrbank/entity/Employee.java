@@ -86,6 +86,13 @@ public class Employee {
     /**
      * 값이 있는 항목만 변경한다. null인 항목은 기존 값을 유지한다.
      */
+    /**
+     * 프로필 이미지를 교체한다.
+     */
+    public void changeProfile(StoredFile storedFile) {
+        this.storedFile = storedFile;
+    }
+
     public void update(String name, String email, Department department, String position,
                        LocalDate hireDate, EmployeeStatus status) {
         LocalDate nextHireDate = hireDate != null ? hireDate : this.hireDate;

@@ -55,10 +55,11 @@ public class EmployeeController {
     public ResponseEntity<EmployeeDto> updateEmployee(
             @PathVariable Long id,
             @Valid @RequestPart("employee") EmployeeUpdateRequest request,
+            @RequestPart(value = "profile", required = false) MultipartFile profile,
             HttpServletRequest httpRequest
     ) {
         String ipAddress = ClientIpExtractor.extract(httpRequest);
-        EmployeeDto response = employeeService.update(id, request, ipAddress);
+        EmployeeDto response = employeeService.update(id, request, profile, ipAddress);
         return ResponseEntity.ok(response);
     }
 
