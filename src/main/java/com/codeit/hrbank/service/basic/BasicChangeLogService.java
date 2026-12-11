@@ -15,6 +15,8 @@ import com.codeit.hrbank.service.ChangeLogService;
 import com.codeit.hrbank.util.EmployeeDiffCalculator;
 import com.codeit.hrbank.util.EmployeeDiffCalculator.Diff;
 import com.codeit.hrbank.util.EmployeeDiffCalculator.Snapshot;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 
@@ -68,6 +70,17 @@ public class BasicChangeLogService implements ChangeLogService {
             return null;
         }
         return employeeRepository.findProfileImageIdByEmployeeNumber(employeeNumber).orElse(null);
+    }
+
+    @Override
+    public long count(Instant fromDate, Instant toDate) {
+        // 대시보드는 파라미터 없이 호출하므로 기본값은 최근 7일이다.
+        Instant to = toDate != null ? toDate : Instant.now();
+        Instant from = fromDate != null ? fromDate : to.minus(Duration.ofDays(7));
+        if (from.isAfter(to)) {
+            throw new BusinessException(ErrorCode.INVALID_DATE_RANGE);
+        }
+        return changeLogRepository.countByAtBetween(from, to);
     }
 
     @Override
