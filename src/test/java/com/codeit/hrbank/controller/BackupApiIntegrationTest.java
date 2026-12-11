@@ -1,5 +1,6 @@
 package com.codeit.hrbank.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
@@ -91,6 +92,36 @@ class BackupApiIntegrationTest {
 
     mvc.perform(get("/api/backups/latest").param("status", "UNKNOWN"))
         .andExpect(status().isBadRequest());
+  }
+
+  @Test
+  void acknowledgesOnlyCapturedChangesAndOnlyAfterSuccessfulBackup() throws Exception {
+    var earlierChange = changeLogRepository.save(ChangeLog.create(
+        ChangeLogType.UPDATED, "EMP-TEST-001", "테스트 직원", null, "127.0.0.1"));
+    // 첫 파일 저장은 실패하고, 다음 파일 저장 도중 커밋된 변경은 다음 회차에 남긴다.
+    doThrow(new IOException("CSV 쓰기 실패")).doNothing().doAnswer(invocation -> {
+      changeLogRepository.save(ChangeLog.create(
+          ChangeLogType.UPDATED, "EMP-TEST-002", "나중 변경", null, "127.0.0.1"));
+      return null;
+    }).doNothing().when(fileStorage).put(anyString(), any());
+
+    mvc.perform(post("/api/backups")).andExpect(status().isInternalServerError());
+    assertThat(changeLogRepository.findPendingBackupIds())
+        .containsExactly(earlierChange.getId());
+
+    mvc.perform(post("/api/backups"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("COMPLETED"));
+    assertThat(changeLogRepository.findPendingBackupIds())
+        .hasSize(1)
+        .doesNotContain(earlierChange.getId());
+
+    mvc.perform(post("/api/backups"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("COMPLETED"));
+    mvc.perform(post("/api/backups"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("SKIPPED"));
   }
 
   @Test

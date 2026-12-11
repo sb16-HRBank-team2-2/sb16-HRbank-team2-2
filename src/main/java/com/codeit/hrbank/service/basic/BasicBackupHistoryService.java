@@ -6,9 +6,11 @@ import com.codeit.hrbank.entity.StoredFile;
 import com.codeit.hrbank.exception.BusinessException;
 import com.codeit.hrbank.exception.ErrorCode;
 import com.codeit.hrbank.repository.BackupRepository;
+import com.codeit.hrbank.repository.ChangeLogRepository;
 import com.codeit.hrbank.repository.StoredFileRepository;
 import com.codeit.hrbank.service.BackupHistoryService;
 import java.time.Instant;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -18,9 +20,19 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class BasicBackupHistoryService implements BackupHistoryService {
 
+    private static final int CHANGE_UPDATE_BATCH_SIZE = 500;
+
     private final BackupRepository backupRepository;
 
     private final StoredFileRepository storedFileRepository;
+
+    private final ChangeLogRepository changeLogRepository;
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Long> findPendingEmployeeChangeIds() {
+        return changeLogRepository.findPendingBackupIds();
+    }
 
     @Override
     // 파일 작업보다 이력을 먼저 커밋해 다른 요청에서도 IN_PROGRESS를 조회할 수 있게 한다.
@@ -42,6 +54,13 @@ public class BasicBackupHistoryService implements BackupHistoryService {
     @Override
     @Transactional
     public BackupDto completeBackup(Long backupId, Long fileId, Instant endedAt) {
+        return completeBackup(backupId, fileId, endedAt, List.of());
+    }
+
+    @Override
+    @Transactional
+    public BackupDto completeBackup(
+            Long backupId, Long fileId, Instant endedAt, List<Long> employeeChangeIds) {
         Backup backup =
                 backupRepository
                         .findByIdForUpdate(backupId)
@@ -53,6 +72,12 @@ public class BasicBackupHistoryService implements BackupHistoryService {
                         .orElseThrow(() -> new BusinessException(ErrorCode.FILE_NOT_FOUND));
 
         backup.complete(csvFile, endedAt);
+
+        // CSV를 읽기 전에 확인한 ID만 완료 상태와 같은 트랜잭션에서 처리한다.
+        for (int start = 0; start < employeeChangeIds.size(); start += CHANGE_UPDATE_BATCH_SIZE) {
+            int end = Math.min(start + CHANGE_UPDATE_BATCH_SIZE, employeeChangeIds.size());
+            changeLogRepository.markBackupProcessed(employeeChangeIds.subList(start, end));
+        }
 
         // 트랜잭션이 끝날 때 JPA가 조회한 백업의 변경을 저장한다.
         return new BackupDto(

@@ -20,13 +20,14 @@ public class BasicBackupRequirementService implements BackupRequirementService {
 
   @Override
   public boolean isBackupRequired() {
-    // 성공 이력이 없으면 최초 백업을 수행한다.
-    // 백업 도중의 변경을 놓치지 않도록 시작 시각과 같은 변경부터 조회한다.
+    // 직원 변경은 커밋 후 처리 여부로 판단하고, 부서는 기존 감사 시각을 사용한다.
+    if (changeLogRepository.existsByBackupProcessedFalse()) {
+      return true;
+    }
     return backupRepository
         .findFirstByStatusOrderByStartedAtDescIdDesc(BackupStatus.COMPLETED)
-        .map(backup -> changeLogRepository.existsByAtGreaterThanEqual(backup.getStartedAt())
-            || employeeRepository.existsByDepartment_UpdatedAtGreaterThanEqual(
-                backup.getStartedAt()))
+        .map(backup -> employeeRepository.existsByDepartment_UpdatedAtGreaterThanEqual(
+            backup.getStartedAt()))
         .orElse(true);
   }
 }

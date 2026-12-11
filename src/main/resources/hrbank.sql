@@ -44,7 +44,8 @@ CREATE TABLE change_log (
     employee_name VARCHAR(50) NOT NULL,
     memo VARCHAR(500),
     ip_address VARCHAR(45) NOT NULL,
-    changed_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    changed_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    backup_processed BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 CREATE TABLE change_log_diff (
@@ -70,6 +71,7 @@ CREATE TABLE backup (
 
 
 CREATE INDEX idx_change_log_changed_at_id ON change_log (changed_at, id);
+CREATE INDEX idx_change_log_backup_pending ON change_log (id) WHERE backup_processed = FALSE;
 CREATE INDEX idx_change_log_ip_address_id ON change_log (ip_address, id);
 CREATE INDEX idx_change_log_employee_number ON change_log (employee_number);
 CREATE INDEX idx_change_log_diff_change_log_id ON change_log_diff (change_log_id);

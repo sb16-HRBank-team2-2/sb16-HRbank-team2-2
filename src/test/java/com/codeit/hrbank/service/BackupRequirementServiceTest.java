@@ -31,7 +31,7 @@ import org.springframework.data.auditing.AuditingHandler;
 import org.springframework.data.auditing.CurrentDateTimeProvider;
 import org.springframework.test.util.ReflectionTestUtils;
 
-// 실제 JPA 조회를 사용해 최신 성공 이력과 변경 시각의 비교 기준을 검증한다.
+// 직원 변경은 처리 상태로, 부서 변경은 감사 시각으로 판단하는지 검증한다.
 @DataJpaTest(
     properties = {"spring.jpa.hibernate.ddl-auto=create-drop", "spring.sql.init.mode=never"})
 @Import({BasicBackupRequirementService.class, BasicEmployeeCsvExportService.class})
@@ -75,7 +75,7 @@ class BackupRequirementServiceTest {
 
   @ParameterizedTest
   @EnumSource(ChangeLogType.class)
-  @DisplayName("백업 시작 이후의 등록·수정·삭제 이력을 감지한다")
+  @DisplayName("처리되지 않은 등록·수정·삭제 이력을 감지한다")
   void detectsEachChangeType(ChangeLogType type) {
     persistCompletedBackup();
     persistChange(type, BACKUP_STARTED_AT.plusSeconds(1));
@@ -84,19 +84,20 @@ class BackupRequirementServiceTest {
   }
 
   @Test
-  @DisplayName("백업 시작과 정확히 같은 시각의 변경도 감지한다")
-  void includesChangeAtBackupStart() {
+  @DisplayName("백업 시작 시각보다 앞선 미처리 변경도 감지한다")
+  void detectsPendingChangeBeforeBackupStart() {
     persistCompletedBackup();
-    persistChange(ChangeLogType.UPDATED, BACKUP_STARTED_AT);
+    persistChange(ChangeLogType.UPDATED, BACKUP_STARTED_AT.minusSeconds(1));
 
     assertThat(service.isBackupRequired()).isTrue();
   }
 
   @Test
-  @DisplayName("백업 시작 이후 변경 이력이 없으면 새 백업이 필요 없다")
-  void ignoresChangesBeforeBackupStart() {
+  @DisplayName("이미 처리한 이력이면 새 백업이 필요 없다")
+  void ignoresProcessedChanges() {
     persistCompletedBackup();
-    persistChange(ChangeLogType.CREATED, BACKUP_STARTED_AT.minusSeconds(1));
+    var change = persistChange(ChangeLogType.CREATED, BACKUP_STARTED_AT.minusSeconds(1));
+    ReflectionTestUtils.setField(change, "backupProcessed", true);
 
     assertThat(service.isBackupRequired()).isFalse();
   }
@@ -186,10 +187,10 @@ class BackupRequirementServiceTest {
     entityManager.persist(backup);
   }
 
-  // 변경 시각을 직접 고정해 백업 시작 전·같은 시각·이후를 구분한다.
-  private void persistChange(ChangeLogType type, Instant at) {
+  private ChangeLog persistChange(ChangeLogType type, Instant at) {
     ChangeLog changeLog = ChangeLog.create(type, "EMP-2026-001", "테스트 직원", null, "192.0.2.10");
     ReflectionTestUtils.setField(changeLog, "at", at);
     entityManager.persist(changeLog);
+    return changeLog;
   }
 }
