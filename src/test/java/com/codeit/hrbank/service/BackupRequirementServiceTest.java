@@ -1,6 +1,8 @@
 package com.codeit.hrbank.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
 
 import com.codeit.hrbank.entity.Backup;
 import com.codeit.hrbank.entity.ChangeLog;
@@ -11,7 +13,9 @@ import com.codeit.hrbank.entity.type.BackupStatus;
 import com.codeit.hrbank.entity.type.ChangeLogType;
 import com.codeit.hrbank.service.basic.BasicBackupRequirementService;
 import com.codeit.hrbank.service.basic.BasicEmployeeCsvExportService;
+import com.codeit.hrbank.storage.FileStorage;
 import jakarta.persistence.EntityManager;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -30,6 +34,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.auditing.AuditingHandler;
 import org.springframework.data.auditing.CurrentDateTimeProvider;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 // 직원 변경은 처리 상태로, 부서 변경은 감사 시각으로 판단하는지 검증한다.
 @DataJpaTest(
@@ -43,14 +48,17 @@ class BackupRequirementServiceTest {
   private final EntityManager entityManager;
   private final EmployeeCsvExportService exportService;
   private final AuditingHandler auditingHandler;
+  @MockitoBean private FileStorage fileStorage;
 
   private Instant auditTime;
 
   @BeforeEach
-  void controlAuditTime() {
+  void controlAuditTime() throws IOException {
     // 실제 JPA 감사 리스너를 사용하면서 테스트에서 변경 전후 시각을 제어한다.
     auditTime = BACKUP_STARTED_AT.minusSeconds(2);
     auditingHandler.setDateTimeProvider(() -> Optional.of(auditTime));
+    when(fileStorage.get(anyString())).thenAnswer(
+        invocation -> new ByteArrayInputStream(new byte[] {1}));
   }
 
   @AfterEach
