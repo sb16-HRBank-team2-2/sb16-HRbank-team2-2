@@ -1,18 +1,22 @@
-<div align="center">
-  <h1>HR Bank</h1>
-  <p>직원과 부서 관리부터 변경 이력, 인력 현황, 데이터 백업까지</p>
-</div>
+# HR Bank
 
-HR Bank는 직원·부서 정보를 관리하고 변경 이력을 추적하는 인사 관리 시스템입니다. 인사 담당자는 대시보드에서 직원 수 추이와 부서·직함별 분포를 확인하고, 수동·자동 백업으로 직원 데이터를 CSV에 보존할 수 있습니다.
+직원과 부서 관리부터 변경 이력, 인력 현황, 데이터 백업까지 지원하는 인사 관리 서비스입니다.
 
-- [팀원](#팀원)
-- [기술 스택](#기술-스택)
-- [로컬 실행](#로컬-실행)
-- [주요 기능](#주요-기능)
+> 직원 정보의 변경 이력을 추적하고 대시보드에서 인력 현황을 확인할 수 있습니다. 직원 데이터는 수동·예약 백업으로 CSV에 보존합니다.
+
+<details open>
+<summary>Table of Contents</summary>
+
+- [Contributors](#contributors)
+- [Built With](#built-with)
+- [Getting Started](#getting-started)
+- [Features](#features)
 - [Technical Challenges](#technical-challenges)
 - [Wiki](#wiki)
 
-## 팀원
+</details>
+
+## Contributors
 
 <table>
   <tr>
@@ -38,7 +42,7 @@ HR Bank는 직원·부서 정보를 관리하고 변경 이력을 추적하는 �
   </tr>
 </table>
 
-## 기술 스택
+## Built With
 
 ### Backend
 
@@ -52,7 +56,7 @@ HR Bank는 직원·부서 정보를 관리하고 변경 이력을 추적하는 �
 
 ![Codeit Static Frontend](https://img.shields.io/badge/Codeit%20Static%20Frontend-4338ca?style=flat-square) ![Git](https://img.shields.io/badge/Git-b33c21?style=flat-square&logo=git&logoColor=white) ![GitHub](https://img.shields.io/badge/GitHub-181717?style=flat-square&logo=github&logoColor=white) ![CodeRabbit](https://img.shields.io/badge/CodeRabbit-c75016?style=flat-square&logo=coderabbit&logoColor=white) ![Discord](https://img.shields.io/badge/Discord-5865f2?style=flat-square&logo=discord&logoColor=white) ![Notion](https://img.shields.io/badge/Notion-111111?style=flat-square&logo=notion&logoColor=white)
 
-## 로컬 실행
+## Getting Started
 
 Java 21과 PostgreSQL이 필요합니다. 로컬 PostgreSQL에 `hrbank` 데이터베이스를 만들고, **새 DB에 한 번** `src/main/resources/hrbank.sql`을 적용합니다. 애플리케이션은 시작할 때 기존 스키마가 엔티티 매핑과 일치하는지 검증합니다.
 
@@ -75,7 +79,7 @@ printf '\n'
 ./gradlew build
 ```
 
-## 주요 기능
+## Features
 
 | 기능 | 화면과 API에서 할 수 있는 일 | 대표 API |
 |---|---|---|
@@ -90,9 +94,13 @@ printf '\n'
 
 ## Technical Challenges
 
-### 반복 등록에도 일관된 사번과 부서 관계
+### 직원 등록과 목록 조회
 
-직원 등록에서 PostgreSQL 시퀀스로 사번 생성에 필요한 증가값을 얻습니다. 부서를 삭제할 때는 소속 직원이 있는지 확인해 기존 직원의 부서 관계를 보호합니다. 부서 목록 검색은 QueryDSL로 전환해 검색·정렬·페이지 조건을 함께 조합합니다. [직원 등록 PR #122](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/pull/122) · [부서 검색 PR #150](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/pull/150)
+직원 등록은 PostgreSQL 시퀀스로 사번 생성에 필요한 증가값을 얻습니다. 목록 조회는 QueryDSL에 검색 조건과 커서를 함께 적용합니다. 이름·사번·입사일이 같으면 직원 ID로 순서를 정하고, 소속 부서를 fetch join해 목록에서 직원마다 부서를 별도로 조회하는 일을 피합니다. [직원 등록 PR #122](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/pull/122) · [직원 목록 PR #151](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/pull/151)
+
+### 부서 삭제 제약과 날짜·문자열 커서
+
+부서를 삭제하기 전에 소속 직원이 있는지 확인합니다. 목록 검색은 부서 이름과 설명을 대상으로 하고, 정렬 필드에 따라 이름 커서는 문자열로, 설립일 커서는 날짜로 비교합니다. 정렬값이 같으면 부서 ID로 다음 위치를 결정합니다. [부서 검색 PR #150](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/pull/150)
 
 ### 직원 정보가 달라져도 읽을 수 있는 변경 이력
 
