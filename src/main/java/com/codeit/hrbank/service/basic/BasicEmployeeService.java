@@ -148,7 +148,7 @@ public class BasicEmployeeService implements EmployeeService {
         if (hasNext) {
             Employee last = page.getLast(); // 마지막 직원
 
-            nextCursor = switch (pageRequest.sortBy()) {
+            nextCursor = switch (pageRequest.sortField()) {
                 case "name" -> last.getName();
                 case "employeeNumber" -> last.getEmployeeNumber();
                 case "hireDate" -> last.getHireDate().toString();
