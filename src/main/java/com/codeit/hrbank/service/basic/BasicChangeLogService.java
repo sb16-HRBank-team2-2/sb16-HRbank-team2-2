@@ -10,6 +10,7 @@ import com.codeit.hrbank.exception.BusinessException;
 import com.codeit.hrbank.exception.ErrorCode;
 import com.codeit.hrbank.mapper.ChangeLogMapper;
 import com.codeit.hrbank.repository.ChangeLogRepository;
+import com.codeit.hrbank.repository.EmployeeRepository;
 import com.codeit.hrbank.service.ChangeLogService;
 import com.codeit.hrbank.util.EmployeeDiffCalculator;
 import com.codeit.hrbank.util.EmployeeDiffCalculator.Diff;
@@ -29,6 +30,7 @@ public class BasicChangeLogService implements ChangeLogService {
 
     private final ChangeLogRepository changeLogRepository;
     private final ChangeLogMapper changeLogMapper;
+    private final EmployeeRepository employeeRepository;
 
     @Override
     @Transactional
@@ -56,7 +58,16 @@ public class BasicChangeLogService implements ChangeLogService {
     public ChangeLogDetailDto findDetail(Long id) {
         ChangeLog changeLog = changeLogRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.CHANGE_LOG_NOT_FOUND));
-        return changeLogMapper.toDetailDto(changeLog);
+        Long profileImageId = findCurrentProfileImageId(changeLog.getEmployeeNumber());
+        return changeLogMapper.toDetailDto(changeLog, profileImageId);
+    }
+
+    // 이력 대상 직원의 현재 프로필 이미지 id. 직원이 삭제됐거나 프로필이 없으면 null이다.
+    private Long findCurrentProfileImageId(String employeeNumber) {
+        if (employeeNumber == null) {
+            return null;
+        }
+        return employeeRepository.findProfileImageIdByEmployeeNumber(employeeNumber).orElse(null);
     }
 
     @Override
