@@ -16,7 +16,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import tools.jackson.databind.node.NullNode;
 
 @RestController
 @RequiredArgsConstructor
@@ -43,5 +45,12 @@ public class BackupController {
   public ResponseEntity<CursorPageResponse<BackupDto>> searchBackups(
       @ModelAttribute BackupSearchRequest request) {
     return ResponseEntity.ok(backupQueryService.search(request));
+  }
+
+  @GetMapping(value = "/latest", produces = "application/json")
+  public ResponseEntity<Object> getLatestBackup(@RequestParam(required = false) String status) {
+    // 이력이 없으면 프론트가 마지막 백업 시간을 비워 둘 수 있도록 JSON null을 반환한다.
+    return ResponseEntity.ok(
+        backupQueryService.findLatest(status).<Object>map(backup -> backup).orElse(NullNode.getInstance()));
   }
 }
