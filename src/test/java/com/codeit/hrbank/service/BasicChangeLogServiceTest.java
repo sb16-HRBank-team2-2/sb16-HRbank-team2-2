@@ -17,6 +17,7 @@ import com.codeit.hrbank.exception.BusinessException;
 import com.codeit.hrbank.exception.ErrorCode;
 import com.codeit.hrbank.mapper.ChangeLogMapper;
 import com.codeit.hrbank.repository.ChangeLogRepository;
+import com.codeit.hrbank.repository.EmployeeRepository;
 import com.codeit.hrbank.service.basic.BasicChangeLogService;
 import com.codeit.hrbank.util.EmployeeDiffCalculator.Snapshot;
 import java.time.LocalDate;
@@ -42,6 +43,9 @@ class BasicChangeLogServiceTest {
 
     @Spy
     private ChangeLogMapper changeLogMapper = Mappers.getMapper(ChangeLogMapper.class);
+
+    @Mock
+    private EmployeeRepository employeeRepository;
 
     @InjectMocks
     private BasicChangeLogService changeLogService;
@@ -122,6 +126,7 @@ class BasicChangeLogServiceTest {
         changeLog.addDiff("position", "사원", "대리");
         ReflectionTestUtils.setField(changeLog, "id", 7L);
         given(changeLogRepository.findById(7L)).willReturn(Optional.of(changeLog));
+        given(employeeRepository.findProfileImageIdByEmployeeNumber("EMP-001")).willReturn(Optional.of(3L));
 
         ChangeLogDetailDto detail = changeLogService.findDetail(7L);
 
@@ -131,7 +136,7 @@ class BasicChangeLogServiceTest {
         assertEquals("김철수", detail.employeeName());
         assertEquals("승진", detail.memo());
         assertEquals(IP, detail.ipAddress());
-        assertNull(detail.profileImageId());
+        assertEquals(3L, detail.profileImageId());
         assertEquals(1, detail.diffs().size());
         assertEquals(new DiffDto("position", "사원", "대리"), detail.diffs().get(0));
     }

@@ -89,7 +89,7 @@ public interface EmployeeRepository
             @Param("status") EmployeeStatus status
     );
 
-    // 직급별로 부서명, 인원 수 집계
+    // 직별로 부서명, 인원 수 집계
     @Query("""
             select e.position as groupKey, count(e) as count
             from Employee e
@@ -114,4 +114,9 @@ public interface EmployeeRepository
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select e from Employee e where e.id = :id")
     Optional<Employee> findByIdForUpdate(@Param("id") Long id);
+
+    // 변경 이력 상세에서 해당 사번 직원의 현재 프로필 이미지 id만 조회한다. 직원이 없거나 프로필이 없으면 빈 값이다.
+    @Query("select f.id from Employee e join e.storedFile f where e.employeeNumber = :employeeNumber")
+    Optional<Long> findProfileImageIdByEmployeeNumber(@Param("employeeNumber") String employeeNumber);
 }
+          
