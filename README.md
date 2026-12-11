@@ -1,30 +1,62 @@
 # HR Bank
 
-HR Bank는 직원과 부서 정보를 관리하고, 직원 정보의 변경 이력과 데이터 백업을 확인할 수 있는 인사 관리 시스템입니다.
+직원과 부서 관리부터 변경 이력, 인력 현황, 데이터 백업까지 지원하는 인사 관리 서비스입니다.
 
-- [팀원](#팀원)
-- [기술 스택](#기술-스택)
-- [로컬 실행](#로컬-실행)
-- [주요 기능](#주요-기능)
+> 직원 정보의 변경 이력을 추적하고 대시보드에서 인력 현황을 확인할 수 있습니다. 직원 데이터는 수동·예약 백업으로 CSV에 보존합니다.
+
+<details open>
+<summary>Table of Contents</summary>
+
+- [Contributors](#contributors)
+- [Built With](#built-with)
+- [Getting Started](#getting-started)
+- [Features](#features)
 - [Technical Challenges](#technical-challenges)
 - [Wiki](#wiki)
 
-## 팀원
+</details>
 
-<!-- 팀에서 확인한 이름, GitHub 프로필, 담당 기능을 추가합니다. -->
+## Contributors
 
-## 기술 스택
+<table>
+  <tr>
+    <th><a href="https://github.com/kimjita">kimjita</a></th>
+    <th><a href="https://github.com/sehun-p-ark">sehun-p-ark</a></th>
+    <th><a href="https://github.com/haminyeong">haminyeong</a></th>
+    <th><a href="https://github.com/GR0R14">GR0R14</a></th>
+    <th><a href="https://github.com/ksj1119">ksj1119</a></th>
+  </tr>
+  <tr>
+    <td align="center"><a href="https://github.com/kimjita"><img src="https://avatars.githubusercontent.com/u/106062188?v=4&amp;s=100" width="84" alt="kimjita GitHub 프로필"></a></td>
+    <td align="center"><a href="https://github.com/sehun-p-ark"><img src="https://avatars.githubusercontent.com/u/231729046?v=4&amp;s=100" width="84" alt="sehun-p-ark GitHub 프로필"></a></td>
+    <td align="center"><a href="https://github.com/haminyeong"><img src="https://avatars.githubusercontent.com/u/212414752?v=4&amp;s=100" width="84" alt="haminyeong GitHub 프로필"></a></td>
+    <td align="center"><a href="https://github.com/GR0R14"><img src="https://avatars.githubusercontent.com/u/63802535?v=4&amp;s=100" width="84" alt="GR0R14 GitHub 프로필"></a></td>
+    <td align="center"><a href="https://github.com/ksj1119"><img src="https://avatars.githubusercontent.com/u/77234012?v=4&amp;s=100" width="84" alt="ksj1119 GitHub 프로필"></a></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/pull/150">부서 관리</a></td>
+    <td align="center"><a href="https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/pull/170">직원 관리 · 대시보드</a></td>
+    <td align="center"><a href="https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/pull/125">직원 변경 이력</a></td>
+    <td align="center"><a href="https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/pull/162">데이터 백업</a></td>
+    <td align="center"><a href="https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/pull/86">공통 파일 관리</a></td>
+  </tr>
+</table>
 
-| 영역 | 기술 |
-|---|---|
-| Backend | Java 21, Spring Boot, Spring MVC, Spring Data JPA, QueryDSL |
-| Build | Gradle Wrapper |
-| Database | PostgreSQL, 테스트용 H2 |
-| Test | JUnit 5, Mockito, MockMvc |
-| Frontend | 코드잇 제공 정적 리소스 |
-| Collaboration | GitHub Issues, Pull Requests, CodeRabbit, Notion, Discord |
+## Built With
 
-## 로컬 실행
+### Backend
+
+![Java 21](https://img.shields.io/badge/Java%2021-b45309?style=flat-square&logo=openjdk&logoColor=white) ![Spring Boot 4.2.0](https://img.shields.io/badge/Spring%20Boot%204.2.0-548229?style=flat-square&logo=springboot&logoColor=white) ![Spring MVC](https://img.shields.io/badge/Spring%20MVC-548229?style=flat-square&logo=spring&logoColor=white) ![Spring Data JPA](https://img.shields.io/badge/Spring%20Data%20JPA-548229?style=flat-square&logo=spring&logoColor=white) ![QueryDSL 7.7](https://img.shields.io/badge/QueryDSL%207.7-0866a1?style=flat-square) ![MapStruct 1.6.3](https://img.shields.io/badge/MapStruct%201.6.3-334155?style=flat-square) ![Lombok](https://img.shields.io/badge/Lombok-9f1239?style=flat-square)
+
+### Database · Build · Test
+
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169e1?style=flat-square&logo=postgresql&logoColor=white) ![H2 (test)](https://img.shields.io/badge/H2%20(test)-0f4c5c?style=flat-square) ![Gradle Wrapper](https://img.shields.io/badge/Gradle%20Wrapper-02303a?style=flat-square&logo=gradle&logoColor=white) ![JUnit 5](https://img.shields.io/badge/JUnit%205-24853a?style=flat-square&logo=junit5&logoColor=white) ![Mockito](https://img.shields.io/badge/Mockito-334155?style=flat-square) ![MockMvc](https://img.shields.io/badge/MockMvc-548229?style=flat-square&logo=spring&logoColor=white)
+
+### Frontend · Collaboration
+
+![Codeit Static Frontend](https://img.shields.io/badge/Codeit%20Static%20Frontend-4338ca?style=flat-square) ![Git](https://img.shields.io/badge/Git-b33c21?style=flat-square&logo=git&logoColor=white) ![GitHub](https://img.shields.io/badge/GitHub-181717?style=flat-square&logo=github&logoColor=white) ![CodeRabbit](https://img.shields.io/badge/CodeRabbit-c75016?style=flat-square&logo=coderabbit&logoColor=white) ![Discord](https://img.shields.io/badge/Discord-5865f2?style=flat-square&logo=discord&logoColor=white) ![Notion](https://img.shields.io/badge/Notion-111111?style=flat-square&logo=notion&logoColor=white)
+
+## Getting Started
 
 Java 21과 PostgreSQL이 필요합니다. 로컬 PostgreSQL에 `hrbank` 데이터베이스를 만들고, **새 DB에 한 번** `src/main/resources/hrbank.sql`을 적용합니다. 애플리케이션은 시작할 때 기존 스키마가 엔티티 매핑과 일치하는지 검증합니다.
 
@@ -47,17 +79,40 @@ printf '\n'
 ./gradlew build
 ```
 
-## 주요 기능
+## Features
 
-| 기능 | 설명 |
-|---|---|
-| 직원·부서 관리 | 직원과 부서 등록·조회·수정·삭제, 직원 검색과 정렬 |
-| 직원 수정 이력 | 등록·수정·삭제 기록과 변경 상세 조회 |
-| 파일 관리 | 프로필 이미지, 백업 CSV, 실패 로그 저장 및 다운로드 |
-| 데이터 백업 | 수동·예약 백업, 변경 없을 때 생략, 이력 검색·정렬·커서 페이지네이션 |
-| 대시보드 | 직원 수 및 추이, 부서·직함별 분포, 마지막 백업 정보 |
+| 기능 | 화면과 API에서 할 수 있는 일 | 대표 API |
+|---|---|---|
+| 직원 관리 | 직원과 프로필 이미지를 등록·수정하고 사번, 부서, 직함, 입사일, 상태 등으로 검색합니다. | `/api/employees` |
+| 부서 관리 | 부서를 등록·조회·수정·삭제하고 이름·설명으로 검색합니다. 소속 직원이 있으면 삭제를 제한합니다. | `/api/departments` |
+| 직원 변경 이력 | 등록·수정·삭제 이력을 조회합니다. 변경 전후 값과 요청자 IP를 확인할 수 있습니다. | `/api/change-logs` |
+| 파일 관리 | 프로필, 백업 CSV, 실패 로그를 공통 파일 서비스에 저장하고 파일 ID로 다운로드합니다. | `GET /api/files/{id}/download` |
+| 데이터 백업 | 수동·예약 백업을 실행하고, 변경이 없으면 생략합니다. 상태별 이력 검색과 최신 완료 이력 조회를 지원합니다. | `/api/backups`, `/api/backups/latest` |
+| 대시보드 | 조건에 맞는 직원 수, 기간 단위별 인원 추이, 부서·직함별 인원 분포를 확인합니다. | `/api/employees/count`, `/api/employees/stats/*` |
+
+제공 프론트가 Spring Boot의 REST API를 호출합니다. API 계층은 요청을 검증하고, 서비스는 업무 규칙과 트랜잭션을 처리합니다. 저장소는 JPA와 QueryDSL로 PostgreSQL을 조회하고, 공통 파일 서비스는 파일 메타데이터와 실제 파일을 관리합니다.
 
 ## Technical Challenges
+
+### 직원 등록과 목록 조회
+
+직원 등록은 PostgreSQL 시퀀스로 사번 생성에 필요한 증가값을 얻습니다. 목록 조회는 QueryDSL에 검색 조건과 커서를 함께 적용합니다. 이름·사번·입사일이 같으면 직원 ID로 순서를 정하고, 소속 부서를 fetch join해 목록에서 직원마다 부서를 별도로 조회하는 일을 피합니다. [직원 등록 PR #122](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/pull/122) · [직원 목록 PR #151](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/pull/151)
+
+### 부서 삭제 제약과 날짜·문자열 커서
+
+부서를 삭제하기 전에 소속 직원이 있는지 확인합니다. 목록 검색은 부서 이름과 설명을 대상으로 하고, 정렬 필드에 따라 이름 커서는 문자열로, 설립일 커서는 날짜로 비교합니다. 정렬값이 같으면 부서 ID로 다음 위치를 결정합니다. [부서 검색 PR #150](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/pull/150)
+
+### 직원 정보가 달라져도 읽을 수 있는 변경 이력
+
+직원 등록·수정·삭제를 추적할 수 있도록 변경 시점의 사번과 이름을 이력에 보존하고, 수정한 항목은 변경 전후 값을 따로 저장합니다. 직원이 삭제된 뒤에도 남은 이력을 검색하고 상세를 읽을 수 있습니다. [변경 스냅샷 PR #130](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/pull/130) · [목록 PR #125](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/pull/125)
+
+### DB 트랜잭션과 실제 파일의 정리 시점
+
+공통 파일 서비스는 파일 저장 후 메타데이터 트랜잭션이 롤백되면 작성한 파일을 정리하도록 시도합니다. 삭제 요청에서는 메타데이터 삭제가 커밋된 뒤 실제 파일을 지웁니다. 프로필 이미지와 백업 파일이 같은 저장·다운로드 계약을 재사용합니다. [공통 파일 PR #86](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/pull/86)
+
+### 대시보드 집계의 날짜 기준
+
+직원 수 추이는 조회 구간을 일·주·월·분기·연 단위로 나누고, 각 구간의 마지막 날짜에 재직한 인원을 집계합니다. 집계는 현재 DB에 남아 있는 직원 데이터를 기준으로 하므로, 삭제된 직원은 삭제 이전 기간의 인원 집계에서도 제외됩니다. 이전 구간과의 차이·증감률을 계산하며, 부서·직함 분포는 DB에서 그룹별 인원수를 구한 뒤 비율을 계산합니다. [직원 수·분포 PR #170](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/pull/170)
 
 ### 대량 직원 데이터를 CSV로 백업
 
