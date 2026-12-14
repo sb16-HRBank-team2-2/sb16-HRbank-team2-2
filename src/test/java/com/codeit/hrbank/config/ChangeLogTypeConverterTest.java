@@ -14,6 +14,7 @@ class ChangeLogTypeConverterTest {
     @Test
     @DisplayName("ALL과 빈 값은 유형 조건 없음(null)으로 바꾼다")
     void allAndBlankBecomeNull() {
+        // when & then
         assertThat(converter.convert("ALL")).isNull();
         assertThat(converter.convert("")).isNull();
         assertThat(converter.convert("  ")).isNull();
@@ -22,6 +23,7 @@ class ChangeLogTypeConverterTest {
     @Test
     @DisplayName("CREATED, UPDATED, DELETED는 해당 유형으로 바꾼다")
     void knownTypes() {
+        // when & then
         assertThat(converter.convert("CREATED")).isEqualTo(ChangeLogType.CREATED);
         assertThat(converter.convert("UPDATED")).isEqualTo(ChangeLogType.UPDATED);
         assertThat(converter.convert("DELETED")).isEqualTo(ChangeLogType.DELETED);
@@ -30,6 +32,7 @@ class ChangeLogTypeConverterTest {
     @Test
     @DisplayName("알 수 없는 값은 변환에 실패한다")
     void unknownTypeFails() {
+        // when & then
         assertThatThrownBy(() -> converter.convert("FOO"))
                 .isInstanceOf(IllegalArgumentException.class);
     }

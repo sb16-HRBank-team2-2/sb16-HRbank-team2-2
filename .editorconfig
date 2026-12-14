@@ -1,0 +1,21 @@
+# 기준: Google Java Style Guide
+# 팀 예외: 들여쓰기만 4칸(이어쓰기 +8칸)으로 둔다. docs/coding-convention.md 4-1 참고
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+
+[*.java]
+indent_size = 4
+ij_java_continuation_indent_size = 8
+max_line_length = 100
+
+[*.{yml,yaml,json}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false

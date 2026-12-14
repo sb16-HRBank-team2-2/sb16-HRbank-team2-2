@@ -18,6 +18,7 @@ import com.codeit.hrbank.storage.FileStorage;
 import com.codeit.hrbank.util.EmployeeDiffCalculator.Snapshot;
 import java.time.LocalDate;
 import java.util.Optional;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.mock.web.MockMultipartFile;
@@ -29,13 +30,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.any;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 class EmployeeServiceTest {
 
@@ -55,18 +56,24 @@ class EmployeeServiceTest {
     );
 
     @Test
-    void 이메일_중복_검증_성공() {
+    @DisplayName("중복되지 않은 이메일이면 예외 없이 검증을 통과한다")
+    void validateDuplicateEmailWithUniqueEmail() {
+        // given
         String email = "test@gmail.com";
-        when(employeeRepository.existsByEmail(email)).thenReturn(false);
+        given(employeeRepository.existsByEmail(email)).willReturn(false);
 
+        // when & then
         assertDoesNotThrow(() -> basicEmployeeService.validateDuplicateEmail(email));
     }
 
     @Test
-    void 이메일_중복_검증_실패() {
+    @DisplayName("이미 존재하는 이메일이면 DUPLICATE_EMAIL 예외가 발생한다")
+    void validateDuplicateEmailWithExistingEmail() {
+        // given
         String email = "test@gmail.com";
-        when(employeeRepository.existsByEmail(email)).thenReturn(true);
+        given(employeeRepository.existsByEmail(email)).willReturn(true);
 
+        // when & then
         BusinessException exception = assertThrows(
                 BusinessException.class,
                 () -> basicEmployeeService.validateDuplicateEmail(email)
@@ -76,17 +83,23 @@ class EmployeeServiceTest {
     }
 
     @Test
-    void 사원번호_생성_성공() {
+    @DisplayName("입사 연도와 시퀀스 값으로 사원번호를 생성한다")
+    void generateEmployeeNumber() {
+        // given
         LocalDate hireDate = LocalDate.of(2026, 12, 8);
-        when(employeeRepository.nextEmployeeNumber()).thenReturn(1L);
+        given(employeeRepository.nextEmployeeNumber()).willReturn(1L);
 
+        // when
         String result = basicEmployeeService.generateEmployeeNumber(hireDate);
 
+        // then
         assertEquals("EMP-260001", result);
     }
 
     @Test
-    void 프로필_없이_직원을_등록하고_등록_이력을_남긴다() {
+    @DisplayName("프로필 없이 직원을 등록하고 등록 이력을 남긴다")
+    void createWithoutProfile() {
+        // given
         LocalDate hireDate = LocalDate.of(2026, 12, 8);
         String ipAddress = "192.0.2.10";
         EmployeeCreateRequest request = new EmployeeCreateRequest(
@@ -94,15 +107,17 @@ class EmployeeServiceTest {
         );
         Department department = new Department("개발팀", "백엔드 개발", hireDate);
 
-        when(employeeRepository.existsByEmail(request.email())).thenReturn(false);
-        when(departmentRepository.findById(request.departmentId()))
-                .thenReturn(Optional.of(department));
-        when(employeeRepository.nextEmployeeNumber()).thenReturn(1L);
-        when(employeeRepository.save(any(Employee.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+        given(employeeRepository.existsByEmail(request.email())).willReturn(false);
+        given(departmentRepository.findById(request.departmentId()))
+                .willReturn(Optional.of(department));
+        given(employeeRepository.nextEmployeeNumber()).willReturn(1L);
+        given(employeeRepository.save(any(Employee.class)))
+                .willAnswer(invocation -> invocation.getArgument(0));
 
+        // when
         basicEmployeeService.create(request, null, ipAddress);
 
+        // then
         ArgumentCaptor<Employee> employeeCaptor = ArgumentCaptor.forClass(Employee.class);
         verify(employeeRepository).save(employeeCaptor.capture());
 
@@ -126,7 +141,9 @@ class EmployeeServiceTest {
     }
 
     @Test
-    void 직원_등록이_롤백되면_저장한_프로필을_삭제한다() throws Exception {
+    @DisplayName("직원 등록이 롤백되면 저장한 프로필을 삭제한다")
+    void createDeletesSavedProfileOnRollback() throws Exception {
+        // given
         LocalDate hireDate = LocalDate.of(2026, 12, 8);
         String ipAddress = "192.0.2.10";
         EmployeeCreateRequest request = new EmployeeCreateRequest(
@@ -137,23 +154,24 @@ class EmployeeServiceTest {
                 "profile", "profile.png", "image/png", new byte[] {1}
         );
 
-        when(departmentRepository.findById(request.departmentId()))
-                .thenReturn(Optional.of(department));
-        when(employeeRepository.nextEmployeeNumber()).thenReturn(1L);
+        given(departmentRepository.findById(request.departmentId()))
+                .willReturn(Optional.of(department));
+        given(employeeRepository.nextEmployeeNumber()).willReturn(1L);
         Long profileId = 1L;
         StoredFile savedProfile = mock(StoredFile.class);
-        when(savedProfile.getId()).thenReturn(profileId);
-        when(storedFileRepository.save(any(StoredFile.class))).thenReturn(savedProfile);
-        when(storedFileRepository.getReferenceById(profileId)).thenReturn(savedProfile);
-        when(employeeRepository.save(any(Employee.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+        given(savedProfile.getId()).willReturn(profileId);
+        given(storedFileRepository.save(any(StoredFile.class))).willReturn(savedProfile);
+        given(storedFileRepository.getReferenceById(profileId)).willReturn(savedProfile);
+        given(employeeRepository.save(any(Employee.class)))
+                .willAnswer(invocation -> invocation.getArgument(0));
 
         // 사진과 직원 정보 저장을 거친 뒤, 이력 저장에서 실패하게 한다.
-        doThrow(new IllegalStateException("이력 저장 실패"))
-                .when(changeLogService)
+        willThrow(new IllegalStateException("이력 저장 실패"))
+                .given(changeLogService)
                 .record(eq(ChangeLogType.CREATED), isNull(), any(Snapshot.class),
                         isNull(), eq(ipAddress));
 
+        // when & then
         TransactionSynchronizationManager.initSynchronization();
         try {
             assertThrows(IllegalStateException.class,

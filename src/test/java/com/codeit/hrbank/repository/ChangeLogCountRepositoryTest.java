@@ -23,6 +23,7 @@ class ChangeLogCountRepositoryTest {
     @Test
     @DisplayName("기간 안(양 끝 포함)의 이력만 센다")
     void countsOnlyWithinPeriod() {
+        // given
         Instant from = Instant.parse("2026-12-03T00:00:00Z");
         Instant to = Instant.parse("2026-12-10T00:00:00Z");
 
@@ -32,6 +33,7 @@ class ChangeLogCountRepositoryTest {
         save(to);
         save(Instant.parse("2026-12-10T00:00:01Z"));
 
+        // when & then
         assertThat(changeLogRepository.countByAtBetween(from, to)).isEqualTo(3L);
     }
 

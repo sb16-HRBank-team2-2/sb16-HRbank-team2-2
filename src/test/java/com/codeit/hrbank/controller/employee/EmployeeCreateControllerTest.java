@@ -19,6 +19,7 @@ import com.codeit.hrbank.service.EmployeeService;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
@@ -41,7 +42,9 @@ class EmployeeCreateControllerTest {
     }
 
     @Test
-    void 프로필_없이_직원_JSON을_보내면_등록되고_200으로_응답한다() throws Exception {
+    @DisplayName("프로필 없이 직원 JSON을 보내면 등록되고 200으로 응답한다")
+    void createWithoutProfile() throws Exception {
+        // given
         LocalDate hireDate = LocalDate.of(2026, 12, 8);
         String ipAddress = "192.0.2.10";
 
@@ -55,6 +58,7 @@ class EmployeeCreateControllerTest {
 
         given(employeeService.create(request, null, ipAddress)).willReturn(response);
 
+        // when & then
         mockMvc.perform(multipart(URL)
                         .file(employeePart("""
                                 {
@@ -80,7 +84,9 @@ class EmployeeCreateControllerTest {
     }
 
     @Test
-    void 이름이_빠지면_400으로_응답하고_등록_서비스를_호출하지_않는다() throws Exception {
+    @DisplayName("이름이 빠지면 400으로 응답하고 등록 서비스를 호출하지 않는다")
+    void createWithoutName() throws Exception {
+        // when & then
         mockMvc.perform(multipart(URL)
                         .file(employeePart("""
                                 {

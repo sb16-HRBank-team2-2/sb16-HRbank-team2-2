@@ -20,8 +20,10 @@ class EmployeeUpdateDateTest {
     @Test
     @DisplayName("퇴사한 직원의 입사일을 퇴사일 이후로 바꾸면 거부하고 값은 그대로 둔다")
     void rejectHireDateAfterResignation() throws Exception {
+        // given
         Employee employee = employee(HIRED, EmployeeStatus.RESIGNED, RESIGNED_AT);
 
+        // when & then
         assertThatThrownBy(() -> employee.update(null, null, null, null, RESIGNED_AT.plusDays(1), null))
                 .isInstanceOf(BusinessException.class);
         assertThat(employee.getHireDate()).isEqualTo(HIRED);
@@ -31,20 +33,25 @@ class EmployeeUpdateDateTest {
     @Test
     @DisplayName("퇴사한 직원의 입사일을 퇴사일과 같은 날로 바꾸는 것은 허용한다")
     void allowHireDateEqualToResignation() throws Exception {
+        // given
         Employee employee = employee(HIRED, EmployeeStatus.RESIGNED, RESIGNED_AT);
 
+        // when
         employee.update(null, null, null, null, RESIGNED_AT, null);
 
+        // then
         assertThat(employee.getHireDate()).isEqualTo(RESIGNED_AT);
     }
 
     @Test
     @DisplayName("입사일이 미래인 직원을 퇴사 처리하면 거부하고 상태는 그대로 둔다")
     void rejectResignBeforeHireDate() throws Exception {
+        // given
         EmployeeStatus working = notResigned();
         LocalDate futureHire = LocalDate.now().plusDays(10);
         Employee employee = employee(futureHire, working, null);
 
+        // when & then
         assertThatThrownBy(() -> employee.update(null, null, null, null, null, EmployeeStatus.RESIGNED))
                 .isInstanceOf(BusinessException.class);
         assertThat(employee.getStatus()).isEqualTo(working);
@@ -54,8 +61,10 @@ class EmployeeUpdateDateTest {
     @Test
     @DisplayName("입사일을 미래로 바꾸면서 동시에 퇴사 처리하면 거부한다")
     void rejectFutureHireDateWithResignInSameRequest() throws Exception {
+        // given
         Employee employee = employee(HIRED, notResigned(), null);
 
+        // when & then
         assertThatThrownBy(() -> employee.update(null, null, null, null,
                 LocalDate.now().plusDays(1), EmployeeStatus.RESIGNED))
                 .isInstanceOf(BusinessException.class);
@@ -65,10 +74,13 @@ class EmployeeUpdateDateTest {
     @Test
     @DisplayName("입사일이 과거인 직원을 퇴사 처리하면 퇴사일을 오늘로 기록한다")
     void resignSetsResignedAtToday() throws Exception {
+        // given
         Employee employee = employee(HIRED, notResigned(), null);
 
+        // when
         employee.update(null, null, null, null, null, EmployeeStatus.RESIGNED);
 
+        // then
         assertThat(employee.getStatus()).isEqualTo(EmployeeStatus.RESIGNED);
         assertThat(employee.getResignedAt()).isEqualTo(LocalDate.now());
     }
@@ -76,8 +88,10 @@ class EmployeeUpdateDateTest {
     @Test
     @DisplayName("퇴사한 직원을 다른 상태로 되돌리면 거부한다")
     void rejectReactivation() throws Exception {
+        // given
         Employee employee = employee(HIRED, EmployeeStatus.RESIGNED, RESIGNED_AT);
 
+        // when & then
         assertThatThrownBy(() -> employee.update(null, null, null, null, null, notResigned()))
                 .isInstanceOf(BusinessException.class);
         assertThat(employee.getStatus()).isEqualTo(EmployeeStatus.RESIGNED);

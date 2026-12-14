@@ -66,9 +66,11 @@ class BasicChangeLogServiceTest {
     @Test
     @DisplayName("수정 시 바뀐 항목만 diff로 저장한다")
     void recordUpdated() {
+        // when
         changeLogService.record(ChangeLogType.UPDATED, employee("사원"), employee("대리"),
                 "승진", IP);
 
+        // then
         ChangeLog saved = savedChangeLog();
         assertEquals(ChangeLogType.UPDATED, saved.getType());
         assertEquals("EMP-001", saved.getEmployeeNumber());
@@ -86,17 +88,21 @@ class BasicChangeLogServiceTest {
     @Test
     @DisplayName("수정했지만 바뀐 항목이 없으면 이력을 저장하지 않는다")
     void recordUpdatedWithoutChange() {
+        // when
         changeLogService.record(ChangeLogType.UPDATED, employee("사원"), employee("사원"),
                 null, IP);
 
+        // then
         verify(changeLogRepository, never()).save(any());
     }
 
     @Test
     @DisplayName("등록 시 변경 후 정보로 이력과 모든 항목을 저장한다")
     void recordCreated() {
+        // when
         changeLogService.record(ChangeLogType.CREATED, null, employee("사원"), "신규 입사", IP);
 
+        // then
         ChangeLog saved = savedChangeLog();
         assertEquals(ChangeLogType.CREATED, saved.getType());
         assertEquals("EMP-001", saved.getEmployeeNumber());
@@ -107,8 +113,10 @@ class BasicChangeLogServiceTest {
     @Test
     @DisplayName("삭제 시 변경 전 정보로 이력과 모든 항목을 저장한다")
     void recordDeleted() {
+        // when
         changeLogService.record(ChangeLogType.DELETED, employee("사원"), null, null, IP);
 
+        // then
         ChangeLog saved = savedChangeLog();
         assertEquals(ChangeLogType.DELETED, saved.getType());
         assertEquals("김철수", saved.getEmployeeName());
@@ -121,6 +129,7 @@ class BasicChangeLogServiceTest {
     @Test
     @DisplayName("ID로 이력 상세와 변경 항목을 조회한다")
     void findDetail() {
+        // given
         ChangeLog changeLog = ChangeLog.create(
                 ChangeLogType.UPDATED, "EMP-001", "김철수", "승진", IP);
         changeLog.addDiff("position", "사원", "대리");
@@ -128,8 +137,10 @@ class BasicChangeLogServiceTest {
         given(changeLogRepository.findById(7L)).willReturn(Optional.of(changeLog));
         given(employeeRepository.findProfileImageIdByEmployeeNumber("EMP-001")).willReturn(Optional.of(3L));
 
+        // when
         ChangeLogDetailDto detail = changeLogService.findDetail(7L);
 
+        // then
         assertEquals(7L, detail.id());
         assertEquals(ChangeLogType.UPDATED, detail.type());
         assertEquals("EMP-001", detail.employeeNumber());
@@ -144,8 +155,10 @@ class BasicChangeLogServiceTest {
     @Test
     @DisplayName("없는 ID로 조회하면 CHANGE_LOG_NOT_FOUND 예외가 발생한다")
     void findDetailNotFound() {
+        // given
         given(changeLogRepository.findById(999L)).willReturn(Optional.empty());
 
+        // when & then
         BusinessException ex = assertThrows(BusinessException.class,
                 () -> changeLogService.findDetail(999L));
 
