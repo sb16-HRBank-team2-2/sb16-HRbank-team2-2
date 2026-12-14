@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 860" width="1600" height="860" font-family="-apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5b6472"/>
+    </marker>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+
+  <rect width="1600" height="860" fill="#ffffff"/>
+  <text x="800" y="44" text-anchor="middle" font-size="24" font-weight="700" fill="#1f2937">HR Bank 기술 스택</text>
+  <text x="800" y="72" text-anchor="middle" font-size="14" fill="#6b7280">요청이 지나가는 구성(왼쪽)과 개발·협업 도구(오른쪽)</text>
+
+  <!-- ===== Railway container ===== -->
+  <rect x="300" y="104" width="790" height="716" rx="16" fill="#faf5ff" stroke="#7c3aed" stroke-width="2" stroke-dasharray="8 6"/>
+  <text x="324" y="136" font-size="18" font-weight="700" fill="#6d28d9">Railway</text>
+  <text x="404" y="136" font-size="13" fill="#6b7280">배포 · 엣지 프록시(X-Real-IP) · 환경 변수 · Volume</text>
+
+  <!-- Spring Boot app -->
+  <g filter="url(#sh)">
+    <rect x="330" y="160" width="470" height="630" rx="14" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+  </g>
+  <text x="565" y="194" text-anchor="middle" font-size="18" font-weight="700" fill="#166534">Spring Boot 4.2.0</text>
+  <text x="565" y="216" text-anchor="middle" font-size="13" fill="#4b5563">Java 21 · Gradle Wrapper로 빌드</text>
+
+  <g filter="url(#sh)">
+    <rect x="360" y="236" width="410" height="84" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+    <rect x="360" y="340" width="410" height="84" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+    <rect x="360" y="444" width="410" height="84" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+    <rect x="360" y="548" width="410" height="84" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="2"/>
+    <rect x="360" y="652" width="410" height="110" rx="10" fill="#ffffff" stroke="#9ca3af" stroke-width="2"/>
+  </g>
+  <g text-anchor="middle" fill="#111827">
+    <text x="565" y="268" font-size="13" fill="#2563eb" font-weight="700">WEB</text>
+    <text x="565" y="290" font-size="16" font-weight="700">Spring MVC · Validation</text>
+    <text x="565" y="310" font-size="12" fill="#4b5563">Controller · 요청 검증 · 공통 오류 응답</text>
+
+    <text x="565" y="372" font-size="13" fill="#2563eb" font-weight="700">SERVICE</text>
+    <text x="565" y="394" font-size="16" font-weight="700">Service · MapStruct 1.6.3</text>
+    <text x="565" y="414" font-size="12" fill="#4b5563">업무 규칙 · 트랜잭션 · Entity ↔ DTO 변환</text>
+
+    <text x="565" y="476" font-size="13" fill="#2563eb" font-weight="700">DATA</text>
+    <text x="565" y="498" font-size="16" font-weight="700">Spring Data JPA · Hibernate · QueryDSL 7.7</text>
+    <text x="565" y="518" font-size="12" fill="#4b5563">Repository · 동적 검색 · 커서 페이지네이션</text>
+
+    <text x="565" y="580" font-size="13" fill="#d97706" font-weight="700">BATCH</text>
+    <text x="565" y="602" font-size="16" font-weight="700">Spring Scheduler</text>
+    <text x="565" y="622" font-size="12" fill="#4b5563">매시 정각 자동 백업 (cron) · CSV 생성</text>
+
+    <text x="565" y="684" font-size="13" fill="#6b7280" font-weight="700">FRONTEND</text>
+    <text x="565" y="706" font-size="16" font-weight="700">정적 프론트엔드</text>
+    <text x="565" y="726" font-size="12" fill="#4b5563">코드잇 제공 · src/main/resources/static</text>
+    <text x="565" y="746" font-size="12" fill="#4b5563">같은 서버에서 함께 제공</text>
+  </g>
+
+  <!-- external stores -->
+  <g filter="url(#sh)">
+    <!-- PostgreSQL cylinder -->
+    <path d="M850,300 v110 a90,22 0 0 0 180,0 v-110" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/>
+    <ellipse cx="940" cy="300" rx="90" ry="22" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
+    <!-- Volume -->
+    <rect x="850" y="520" width="180" height="120" rx="12" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  </g>
+  <g text-anchor="middle" fill="#111827">
+    <text x="940" y="364" font-size="17" font-weight="700">PostgreSQL</text>
+    <text x="940" y="386" font-size="12" fill="#4b5563">운영 데이터베이스</text>
+    <text x="940" y="566" font-size="17" font-weight="700">Volume</text>
+    <text x="940" y="590" font-size="12" fill="#4b5563">HRBANK_STORAGE_ROOT</text>
+    <text x="940" y="608" font-size="12" fill="#4b5563">프로필 이미지 · 백업 CSV</text>
+  </g>
+
+  <!-- client -->
+  <g filter="url(#sh)">
+    <rect x="40" y="236" width="220" height="110" rx="12" fill="#f3f4f6" stroke="#6b7280" stroke-width="2"/>
+  </g>
+  <g text-anchor="middle" fill="#111827">
+    <text x="150" y="282" font-size="17" font-weight="700">사용자 브라우저</text>
+    <text x="150" y="306" font-size="12" fill="#4b5563">HTTP 요청 · 화면 조회</text>
+  </g>
+
+  <!-- edges -->
+  <g stroke="#5b6472" stroke-width="2" fill="none" marker-end="url(#arr)">
+    <path d="M260,278 H358"/>
+    <path d="M770,486 C810,486 810,360 848,360"/>
+    <path d="M770,590 C810,590 810,580 848,580"/>
+  </g>
+  <g font-size="12.5" fill="#374151">
+    <text x="276" y="268">/api</text>
+    <text x="808" y="346">JDBC</text>
+    <text x="852" y="508">파일 입출력</text>
+  </g>
+
+  <!-- ===== right panels ===== -->
+  <g filter="url(#sh)">
+    <rect x="1130" y="104" width="430" height="220" rx="14" fill="#ffffff" stroke="#0891b2" stroke-width="2"/>
+    <rect x="1130" y="344" width="430" height="236" rx="14" fill="#ffffff" stroke="#db2777" stroke-width="2"/>
+    <rect x="1130" y="600" width="430" height="220" rx="14" fill="#ffffff" stroke="#4b5563" stroke-width="2"/>
+  </g>
+  <g font-size="17" font-weight="700">
+    <text x="1154" y="138" fill="#0e7490">빌드 · 생산성</text>
+    <text x="1154" y="378" fill="#be185d">테스트</text>
+    <text x="1154" y="634" fill="#374151">협업</text>
+  </g>
+
+  <!-- chips -->
+  <g font-size="14" text-anchor="middle" fill="#111827">
+    <rect x="1154" y="158" width="185" height="64" rx="10" fill="#ecfeff" stroke="#67e8f9"/>
+    <text x="1246" y="186" font-weight="700">Gradle Wrapper</text>
+    <text x="1246" y="206" font-size="11.5" fill="#4b5563">팀 전체 같은 빌드 버전</text>
+    <rect x="1351" y="158" width="185" height="64" rx="10" fill="#ecfeff" stroke="#67e8f9"/>
+    <text x="1443" y="186" font-weight="700">Lombok</text>
+    <text x="1443" y="206" font-size="11.5" fill="#4b5563">생성자 · Getter 자동 생성</text>
+    <rect x="1154" y="236" width="185" height="64" rx="10" fill="#ecfeff" stroke="#67e8f9"/>
+    <text x="1246" y="264" font-weight="700">MapStruct</text>
+    <text x="1246" y="284" font-size="11.5" fill="#4b5563">컴파일 시점 매퍼 생성</text>
+    <rect x="1351" y="236" width="185" height="64" rx="10" fill="#ecfeff" stroke="#67e8f9"/>
+    <text x="1443" y="264" font-weight="700">QueryDSL APT</text>
+    <text x="1443" y="284" font-size="11.5" fill="#4b5563">Q클래스 생성</text>
+
+    <rect x="1154" y="398" width="185" height="50" rx="10" fill="#fdf2f8" stroke="#f9a8d4"/>
+    <text x="1246" y="428" font-weight="700">JUnit 5</text>
+    <rect x="1351" y="398" width="185" height="50" rx="10" fill="#fdf2f8" stroke="#f9a8d4"/>
+    <text x="1443" y="428" font-weight="700">AssertJ</text>
+    <rect x="1154" y="458" width="185" height="50" rx="10" fill="#fdf2f8" stroke="#f9a8d4"/>
+    <text x="1246" y="488" font-weight="700">Mockito</text>
+    <rect x="1351" y="458" width="185" height="50" rx="10" fill="#fdf2f8" stroke="#f9a8d4"/>
+    <text x="1443" y="482" font-weight="700">MockMvc</text>
+    <text x="1443" y="499" font-size="11.5" fill="#4b5563">standaloneSetup</text>
+    <rect x="1154" y="518" width="382" height="46" rx="10" fill="#fdf2f8" stroke="#f9a8d4"/>
+    <text x="1345" y="546" font-weight="700">H2 <tspan font-weight="400" font-size="12" fill="#4b5563">· 테스트용 인메모리 DB</tspan></text>
+
+    <rect x="1154" y="654" width="185" height="64" rx="10" fill="#f9fafb" stroke="#d1d5db"/>
+    <text x="1246" y="682" font-weight="700">Git · GitHub</text>
+    <text x="1246" y="702" font-size="11.5" fill="#4b5563">이슈 · PR · develop 브랜치</text>
+    <rect x="1351" y="654" width="185" height="64" rx="10" fill="#f9fafb" stroke="#d1d5db"/>
+    <text x="1443" y="682" font-weight="700">CodeRabbit</text>
+    <text x="1443" y="702" font-size="11.5" fill="#4b5563">PR 자동 코드 리뷰</text>
+    <rect x="1154" y="732" width="185" height="64" rx="10" fill="#f9fafb" stroke="#d1d5db"/>
+    <text x="1246" y="760" font-weight="700">Notion</text>
+    <text x="1246" y="780" font-size="11.5" fill="#4b5563">회의록 · 컨벤션 · 문서</text>
+    <rect x="1351" y="732" width="185" height="64" rx="10" fill="#f9fafb" stroke="#d1d5db"/>
+    <text x="1443" y="760" font-weight="700">Discord</text>
+    <text x="1443" y="780" font-size="11.5" fill="#4b5563">팀 소통</text>
+  </g>
+</svg>
