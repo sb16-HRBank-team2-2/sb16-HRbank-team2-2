@@ -23,55 +23,55 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class BackupConcurrencyTest {
 
-  @ParameterizedTest
-  @CsvSource({"192.0.2.10, system", "system, 192.0.2.10", "192.0.2.10, 192.0.2.11", "system, system"})
-  void rejectsOverlappingRunAndReleasesPermitAfterFailure(
-      String activeWorker, String overlappingWorker) throws Exception {
-    BackupSkipService skipService = mock(BackupSkipService.class);
-    BackupHistoryService historyService = mock(BackupHistoryService.class);
-    BackupCsvStorageService csvService = mock(BackupCsvStorageService.class);
-    BackupRepository repository = mock(BackupRepository.class);
-    BackupService service = new BasicBackupService(
-        skipService, historyService, csvService, mock(BackupFailureService.class),
-        repository, mock(StoredFileService.class));
+    @ParameterizedTest
+    @CsvSource({"192.0.2.10, system", "system, 192.0.2.10", "192.0.2.10, 192.0.2.11", "system, system"})
+    void rejectsOverlappingRunAndReleasesPermitAfterFailure(
+            String activeWorker, String overlappingWorker) throws Exception {
+        BackupSkipService skipService = mock(BackupSkipService.class);
+        BackupHistoryService historyService = mock(BackupHistoryService.class);
+        BackupCsvStorageService csvService = mock(BackupCsvStorageService.class);
+        BackupRepository repository = mock(BackupRepository.class);
+        BackupService service = new BasicBackupService(
+                skipService, historyService, csvService, mock(BackupFailureService.class),
+                repository, mock(StoredFileService.class));
 
-    CountDownLatch firstStarted = new CountDownLatch(1);
-    CountDownLatch allowFirstToFinish = new CountDownLatch(1);
+        CountDownLatch firstStarted = new CountDownLatch(1);
+        CountDownLatch allowFirstToFinish = new CountDownLatch(1);
 
-    // 첫 호출이 변경 여부를 판단하는 동안 두 번째 호출을 겹치게 한다.
-    when(skipService.skipIfNotRequired(any(), any()))
-        .thenAnswer(invocation -> {
-          firstStarted.countDown();
-          if (!allowFirstToFinish.await(5, TimeUnit.SECONDS)) {
-            throw new AssertionError("첫 백업 종료 신호를 받지 못했습니다.");
-          }
-          throw new IllegalStateException("변경 확인 실패");
-        })
-        .thenReturn(Optional.of(10L));
+        // 첫 호출이 변경 여부를 판단하는 동안 두 번째 호출을 겹치게 한다.
+        when(skipService.skipIfNotRequired(any(), any()))
+                .thenAnswer(invocation -> {
+                    firstStarted.countDown();
+                    if (!allowFirstToFinish.await(5, TimeUnit.SECONDS)) {
+                        throw new AssertionError("첫 백업 종료 신호를 받지 못했습니다.");
+                    }
+                    throw new IllegalStateException("변경 확인 실패");
+                })
+                .thenReturn(Optional.of(10L));
 
-    Instant startedAt = Instant.parse("2026-12-10T01:00:00Z");
-    when(repository.findById(10L)).thenReturn(Optional.of(
-        Backup.createSkipped(overlappingWorker, startedAt, startedAt.plusSeconds(1))));
+        Instant startedAt = Instant.parse("2026-12-10T01:00:00Z");
+        when(repository.findById(10L)).thenReturn(Optional.of(
+                Backup.createSkipped(overlappingWorker, startedAt, startedAt.plusSeconds(1))));
 
-    try (var executor = Executors.newSingleThreadExecutor()) {
-      var first = executor.submit(() -> service.runBackup(activeWorker));
-      try {
-        assertThat(firstStarted.await(5, TimeUnit.SECONDS)).isTrue();
-        assertThatThrownBy(() -> service.runBackup(overlappingWorker))
-            .isInstanceOfSatisfying(
-                BusinessException.class,
-                exception -> assertThat(exception.getErrorCode())
-                    .isEqualTo(ErrorCode.BACKUP_ALREADY_IN_PROGRESS));
-        verifyNoInteractions(repository, historyService, csvService);
-      } finally {
-        allowFirstToFinish.countDown();
-      }
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            var first = executor.submit(() -> service.runBackup(activeWorker));
+            try {
+                assertThat(firstStarted.await(5, TimeUnit.SECONDS)).isTrue();
+                assertThatThrownBy(() -> service.runBackup(overlappingWorker))
+                        .isInstanceOfSatisfying(
+                                BusinessException.class,
+                                exception -> assertThat(exception.getErrorCode())
+                                        .isEqualTo(ErrorCode.BACKUP_ALREADY_IN_PROGRESS));
+                verifyNoInteractions(repository, historyService, csvService);
+            } finally {
+                allowFirstToFinish.countDown();
+            }
 
-      assertThatThrownBy(() -> first.get(5, TimeUnit.SECONDS))
-          .hasCauseInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(() -> first.get(5, TimeUnit.SECONDS))
+                    .hasCauseInstanceOf(IllegalStateException.class);
 
-      // 첫 호출이 예외로 끝나도 실행권이 반환되어 다음 백업은 진행한다.
-      assertThat(service.runBackup(overlappingWorker).status()).isEqualTo(BackupStatus.SKIPPED);
+            // 첫 호출이 예외로 끝나도 실행권이 반환되어 다음 백업은 진행한다.
+            assertThat(service.runBackup(overlappingWorker).status()).isEqualTo(BackupStatus.SKIPPED);
+        }
     }
-  }
 }

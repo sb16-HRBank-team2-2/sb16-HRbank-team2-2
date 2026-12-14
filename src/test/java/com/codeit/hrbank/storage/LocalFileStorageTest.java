@@ -11,15 +11,15 @@ import org.junit.jupiter.api.io.TempDir;
 
 class LocalFileStorageTest {
 
-  @TempDir Path root;
+    @TempDir Path root;
 
-  @Test
-  void rejectsTruncatedCsvEvenWhenFirstByteIsReadable() throws Exception {
-    var storage = new LocalFileStorage(root.toString());
-    String path = UUID.randomUUID().toString();
-    storage.put(path, new ByteArrayInputStream(new byte[] {1, 2}));
+    @Test
+    void rejectsTruncatedCsvEvenWhenFirstByteIsReadable() throws Exception {
+        var storage = new LocalFileStorage(root.toString());
+        String path = UUID.randomUUID().toString();
+        storage.put(path, new ByteArrayInputStream(new byte[] {1, 2}));
 
-    assertThat(storage.isReadable(path, 2)).isTrue();
-    assertThat(storage.isReadable(path, 3)).isFalse();
-  }
+        assertThat(storage.isReadable(path, 2)).isTrue();
+        assertThat(storage.isReadable(path, 3)).isFalse();
+    }
 }
