@@ -4,7 +4,9 @@
 
 > 코드잇 스프린트 Spring 백엔드 16기 Part 2 · 2팀 프로젝트
 
-[📚 GitHub Wiki](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/wiki) · [📄 API 명세서](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/wiki/API) · [시스템 아키텍처](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/wiki/Architecture)
+[서비스 체험](https://sb16-hrbank-team2-2-production-f389a2fd.up.railway.app/#/employees) · [팀 Notion](https://mango-alyssum-640.notion.site/f14d08a34d4d83d4ae0c815d943c6331?pvs=74) · [GitHub Projects](https://github.com/orgs/sb16-HRBank-team2-2/projects/2) · [Wiki](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/wiki) · [API 문서](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/wiki/API)
+
+> Railway 체험 서비스는 2026년 12월 16일 만료 예정입니다.
 
 <details open>
 <summary><strong>📑 Table of Contents</strong></summary>
@@ -14,6 +16,7 @@
 - [🛠 기술 스택](#-기술-스택)
 - [👨‍💻 팀원별 구현 기능 상세](#-팀원별-구현-기능-상세)
 - [💡 Technical Challenges](#-technical-challenges)
+- [🏗️ 설계와 협업](#-설계와-협업)
 - [📂 파일 구조](#-파일-구조)
 - [🌐 구현 홈페이지](#-구현-홈페이지)
 - [📝 프로젝트 회고록](#-프로젝트-회고록)
@@ -26,11 +29,11 @@
 
 <table>
   <tr>
-    <th><a href="https://github.com/kimjita">kimjita</a></th>
-    <th><a href="https://github.com/sehun-p-ark">sehun-p-ark</a></th>
-    <th><a href="https://github.com/haminyeong">haminyeong</a></th>
-    <th><a href="https://github.com/GR0R14">GR0R14</a></th>
-    <th><a href="https://github.com/ksj1119">ksj1119</a></th>
+    <th><a href="https://github.com/kimjita">김지태</a></th>
+    <th><a href="https://github.com/sehun-p-ark">박세훈 🚩</a></th>
+    <th><a href="https://github.com/haminyeong">하민영</a></th>
+    <th><a href="https://github.com/GR0R14">박승원</a></th>
+    <th><a href="https://github.com/ksj1119">김신중</a></th>
   </tr>
   <tr>
     <td align="center"><a href="https://github.com/kimjita"><img src="https://avatars.githubusercontent.com/u/106062188?v=4&amp;s=100" width="84" alt="kimjita GitHub 프로필"></a></td>
@@ -44,8 +47,9 @@
     <td align="center"><a href="https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/pull/170">직원 관리 · 대시보드</a></td>
     <td align="center"><a href="https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/pull/125">직원 변경 이력</a></td>
     <td align="center"><a href="https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/pull/162">데이터 백업</a></td>
-    <td align="center"><a href="https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/pull/86">공통 파일 관리</a></td>
+    <td align="center"><a href="https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/pull/86">통계 · 공통 파일 관리</a></td>
   </tr>
+  <tr><td align="center">GitHub 관리</td><td align="center">팀장</td><td align="center">배포</td><td align="center">기록 · 문서 관리</td><td align="center">발표</td></tr>
 </table>
 
 ---
@@ -58,10 +62,15 @@
 
 ### 프로젝트 개요
 
-- 프로젝트 기간 — 2026.12.07 ~ 종료일 확인 예정
+- 프로젝트 시작일 — 2026.12.07
 - 개발 인원 — 백엔드 5명
 - 프로젝트 유형 — 코드잇 스프린트 Spring 백엔드 초급 프로젝트
 - 배포 환경 — Railway
+
+### 주요 사용자
+
+- **인사 담당자**는 직원과 부서를 관리하고, 변경 이력에서 수정 전후 값과 요청 IP를 확인합니다.
+- **관리자와 팀장**은 대시보드에서 인력 추이와 부서별 분포를 살피고 최근 백업 상태를 확인합니다.
 
 ### 주요 기능
 
@@ -120,9 +129,7 @@ printf '\n'
 
 ## 👨‍💻 팀원별 구현 기능 상세
 
-### [kimjita](https://github.com/kimjita) — 부서 관리
-
-> 🖼️ 부서 등록·검색·수정·삭제 시연 GIF 첨부 예정
+### [김지태 (@kimjita)](https://github.com/kimjita) — 부서 관리
 
 - **부서 등록 및 수정 API**
   - 부서명, 설명, 설립일 관리 및 부서명 중복 검증
@@ -137,9 +144,7 @@ printf '\n'
 
 📖 [Department API Guide](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/wiki/Department-API-Guide)
 
-### [sehun-p-ark](https://github.com/sehun-p-ark) — 직원 관리 및 대시보드
-
-> 🖼️ 직원 등록·검색 및 대시보드 시연 GIF 첨부 예정
+### [박세훈 (@sehun-p-ark)](https://github.com/sehun-p-ark) — 직원 관리 및 대시보드
 
 - **직원 등록 및 수정 API**
   - PostgreSQL 시퀀스 기반 사원 번호 생성 및 이메일 중복 검증
@@ -149,14 +154,10 @@ printf '\n'
   - 이름·이메일·부서·직함·입사일·상태를 조합한 QueryDSL 검색 및 커서 페이지네이션
   - Fetch Join으로 소속 부서 정보 함께 조회
 
-- **인사 통계 및 대시보드 API**
-  - 조건별 직원 수 집계와 일·주·월·분기·연 단위 인원 추이 조회
-  - 이전 기간 대비 증감 수·증감률 및 부서·직함별 인원 비율 계산
-  - 현재 DB 기준으로 집계하므로 삭제된 직원은 과거 인원 집계에서도 제외
+- **대시보드 조회 API**
+  - 직원 수와 부서·직함별 인원 분포 조회 API 구현에 참여
 
-### [haminyeong](https://github.com/haminyeong) — 직원 변경 이력 관리
-
-> 🖼️ 직원 정보 수정 및 변경 상세 조회 시연 GIF 첨부 예정
+### [하민영 (@haminyeong)](https://github.com/haminyeong) — 직원 변경 이력 관리
 
 - **직원 변경 이력 저장**
   - 등록·수정·삭제 시 변경 당시 이름과 사번, 요청자 IP, 변경 시각 기록
@@ -170,9 +171,7 @@ printf '\n'
 
 📖 [Change Log API Guide](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/wiki/Change_Log-API-Guide)
 
-### [GR0R14](https://github.com/GR0R14) — 데이터 백업 관리
-
-> 🖼️ 수동 백업 → CSV 다운로드 → 변경 없는 백업 생략 시연 GIF 첨부 예정
+### [박승원 (@GR0R14)](https://github.com/GR0R14) — 데이터 백업 관리
 
 - **백업 필요 여부 판단**
   - 직원 등록·수정·삭제 이력 및 소속 직원이 있는 부서의 이름 변경 감지
@@ -198,9 +197,11 @@ printf '\n'
 
 📖 [Backup API Guide](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/wiki/Backup-API-Guide)
 
-### [ksj1119](https://github.com/ksj1119) — 공통 파일 관리
+### [김신중 (@ksj1119)](https://github.com/ksj1119) — 대시보드·통계 및 공통 파일 관리
 
-> 🖼️ 프로필 이미지 등록 및 파일 다운로드 시연 GIF 첨부 예정
+- **인원 통계**
+  - 기준일 직원 수와 기간별 인원 증감 집계 구현
+  - 현재 DB에 남아 있는 직원을 기준으로 집계하므로 삭제된 직원은 과거 인원 집계에서도 제외
 
 - **공통 파일 저장 서비스**
   - 프로필 이미지, 백업 CSV, 실패 로그 저장
@@ -310,6 +311,37 @@ DB 롤백만으로 이미 쓴 파일을 지울 수 없습니다.
 
 ---
 
+## 🏗️ 설계와 협업
+
+오전 9시 스크럼에서 작업 계획을 맞추고 오후 6시에 진행 상황과 막힌 점을 공유했습니다. GitHub Projects의 보드와 로드맵으로 이슈를 관리하고, 팀 Notion에 회의 결과를 기록했습니다. GitHub Issue와 연결한 PR에서 팀원과 CodeRabbit의 리뷰를 거쳐 변경 사항을 반영했습니다.
+
+[작업 보드](https://github.com/orgs/sb16-HRBank-team2-2/projects/2) · [개발 컨벤션](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/wiki/Convention) · [기술 선정 이유](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/wiki/Tech-Stack) · [설계 결정 기록](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/wiki/ADR)
+
+<details>
+<summary>도메인 의존 관계</summary>
+
+![도메인 의존 관계](https://github.com/user-attachments/assets/32348505-7dd3-4ad0-bb89-1c0fc47993d5)
+
+</details>
+
+<details>
+<summary>데이터베이스 ERD</summary>
+
+![데이터베이스 ERD](https://github.com/user-attachments/assets/61b55c6e-2f7a-4fe5-ac30-51626d4c37c2)
+
+</details>
+
+<details>
+<summary>자동 백업 처리 흐름</summary>
+
+![자동 백업 처리 흐름](https://github.com/user-attachments/assets/1377c044-ab9b-4622-980b-a3b3ef39a226)
+
+</details>
+
+[아키텍처와 배치 처리 설명](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/wiki/Architecture)
+
+---
+
 ## 📂 파일 구조
 
 ```text
@@ -348,14 +380,11 @@ HRBank
 
 ## 🌐 구현 홈페이지
 
-### HR Bank
+[Railway에서 HR Bank 열기](https://sb16-hrbank-team2-2-production-f389a2fd.up.railway.app/#/employees) · 2026.12.16 만료 예정
 
-Railway에 애플리케이션과 PostgreSQL 데이터베이스를 배포했습니다.
+직원 목록에서 부서와 재직 상태를 조합해 검색해 보세요. 변경 이력에서는 수정 전후 값을, 대시보드에서는 기간별 인원 추이를 확인할 수 있습니다.
 
-🔗 **서비스 바로가기** — 배포 URL 추가 예정
-
-| 대시보드 | 직원 관리 |
-|:---:|:---:|
+---:|:---:|
 | 화면 이미지 첨부 예정 | 화면 이미지 첨부 예정 |
 | **부서 관리** | **변경 이력 관리** |
 | 화면 이미지 첨부 예정 | 화면 이미지 첨부 예정 |
@@ -383,7 +412,8 @@ Railway에 애플리케이션과 PostgreSQL 데이터베이스를 배포했습�
 | 시스템 아키텍처 | [바로가기](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/wiki/Architecture) |
 | 기술적 의사결정 기록 | [바로가기](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/wiki/ADR) |
 | API 문서 | [바로가기](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/wiki/API) |
-| ERD | 추가 예정 |
-| 팀 Notion | 추가 예정 |
-| 발표 자료 | 추가 예정 |
-| 프로젝트 회고록 | 추가 예정 |
+| 팀 Notion | [프로젝트 관리 페이지](https://mango-alyssum-640.notion.site/f14d08a34d4d83d4ae0c815d943c6331?pvs=74) |
+| 요구사항 | [요구사항 정의서](https://docs.google.com/spreadsheets/d/1OXbZEzoZrrUt4r3PCRrJqbGhdARiHfKba925o4Q4HDI/edit) |
+| 화면 설계 | [Figma](https://www.figma.com/design/upRG6mxvfQnYZSdboRwh6H/HRBank?node-id=0-1&p=f) |
+| ERD | [위키에서 보기](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/wiki/Architecture#2-erd) |
+| API 명세 | [코드잇 제공 Swagger](http://sprint-project-1196140422.ap-northeast-2.elb.amazonaws.com/sb/hrbank/api/swagger-ui/index.html) |
