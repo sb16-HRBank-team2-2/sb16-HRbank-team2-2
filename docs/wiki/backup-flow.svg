@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1620 900" width="1620" height="900" font-family="-apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5b6472"/>
+    </marker>
+    <marker id="arrRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/>
+    </marker>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+
+  <rect width="1620" height="900" fill="#ffffff"/>
+  <text x="810" y="44" text-anchor="middle" font-size="24" font-weight="700" fill="#1f2937">HR Bank 데이터 백업 배치 프로세스</text>
+  <text x="810" y="72" text-anchor="middle" font-size="14" fill="#6b7280">BackupService.runBackup(worker) 기준</text>
+
+  <!-- ===== edges ===== -->
+  <g stroke="#5b6472" stroke-width="2" fill="none">
+    <path d="M260,180 H280 V280 H260"/>
+    <path d="M280,230 H298" marker-end="url(#arr)"/>
+    <!-- d1 -> d2 -->
+    <path d="M540,230 H578" marker-end="url(#arr)"/>
+    <!-- d1 fail -->
+    <path d="M420,300 V378" marker-end="url(#arr)"/>
+    <!-- d2 -> 3 -->
+    <path d="M860,230 H958" marker-end="url(#arr)"/>
+    <!-- d2 no change -->
+    <path d="M720,310 V378" marker-end="url(#arr)"/>
+    <!-- 3 -> 4 -> 5 -> 6 -> 8 -> end -->
+    <path d="M1120,260 V298" marker-end="url(#arr)"/>
+    <path d="M1120,360 V398" marker-end="url(#arr)"/>
+    <path d="M1120,460 V498" marker-end="url(#arr)"/>
+    <path d="M1120,560 V638" marker-end="url(#arr)"/>
+    <path d="M1120,700 V738" marker-end="url(#arr)"/>
+    <!-- skipped -> 8 -->
+    <path d="M720,440 V670 H958" marker-end="url(#arr)"/>
+    <!-- 7 -> 8 -->
+    <path d="M1455,440 V670 H1282" marker-end="url(#arr)"/>
+  </g>
+  <!-- exception edges -->
+  <g stroke="#dc2626" stroke-width="2" fill="none" stroke-dasharray="6 4">
+    <path d="M1280,330 H1305 V530 H1280"/>
+    <path d="M1280,430 H1305"/>
+    <path d="M1305,385 H1328" marker-end="url(#arrRed)" stroke-dasharray="none"/>
+  </g>
+
+  <!-- ===== edge labels ===== -->
+  <g font-size="14" fill="#374151">
+    <text x="559" y="220" text-anchor="middle">획득</text>
+    <text x="432" y="345">실패</text>
+    <text x="732" y="350">변경 없음</text>
+    <text x="909" y="220" text-anchor="middle">변경 있음</text>
+    <text x="909" y="252" text-anchor="middle">첫 백업</text>
+    <text x="1300" y="320" fill="#dc2626" text-anchor="middle">예외</text>
+  </g>
+
+  <!-- ===== nodes ===== -->
+  <g filter="url(#sh)">
+    <rect x="40" y="150" width="220" height="60" rx="30" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+    <rect x="40" y="250" width="220" height="60" rx="30" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+    <polygon points="300,230 420,160 540,230 420,300" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+    <polygon points="580,230 720,150 860,230 720,310" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+    <rect x="300" y="380" width="240" height="70" rx="10" fill="#f9fafb" stroke="#9ca3af" stroke-width="2"/>
+    <rect x="600" y="380" width="240" height="60" rx="10" fill="#f3f4f6" stroke="#6b7280" stroke-width="2"/>
+    <rect x="960" y="200" width="320" height="60" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+    <rect x="960" y="300" width="320" height="60" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+    <rect x="960" y="400" width="320" height="60" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+    <rect x="960" y="500" width="320" height="60" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+    <rect x="1330" y="330" width="250" height="110" rx="10" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
+    <rect x="960" y="640" width="320" height="60" rx="10" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+    <rect x="1020" y="740" width="200" height="50" rx="25" fill="#1f2937"/>
+  </g>
+
+  <g text-anchor="middle" fill="#111827">
+    <text x="150" y="176" font-size="15" font-weight="700">자동 백업</text>
+    <text x="150" y="196" font-size="12" fill="#4b5563">스케줄러 · 매시 정각 · system</text>
+    <text x="150" y="276" font-size="15" font-weight="700">수동 백업</text>
+    <text x="150" y="296" font-size="12" fill="#4b5563">POST /api/backups · 요청자 IP</text>
+
+    <text x="420" y="227" font-size="14" font-weight="700">① 실행권 획득?</text>
+    <text x="420" y="246" font-size="12" fill="#4b5563">Semaphore(1)</text>
+
+    <text x="720" y="222" font-size="14" font-weight="700">② 백업이 필요한가?</text>
+    <text x="720" y="241" font-size="11.5" fill="#4b5563">마지막 성공 백업 이후</text>
+    <text x="720" y="256" font-size="11.5" fill="#4b5563">변경 이력·부서 수정</text>
+
+    <text x="420" y="408" font-size="14" font-weight="700">중복 실행 차단</text>
+    <text x="420" y="430" font-size="12" fill="#4b5563">자동: 회차 건너뜀 · 수동: 409</text>
+
+    <text x="720" y="406" font-size="14" font-weight="700">SKIPPED 이력 저장</text>
+    <text x="720" y="426" font-size="12" fill="#4b5563">시작·종료 시각 기록</text>
+
+    <text x="1120" y="226" font-size="14" font-weight="700">③ IN_PROGRESS 이력 저장·커밋</text>
+    <text x="1120" y="246" font-size="12" fill="#4b5563">REQUIRES_NEW · 진행 상태를 먼저 공개</text>
+
+    <text x="1120" y="326" font-size="14" font-weight="700">④ 직원 CSV 생성</text>
+    <text x="1120" y="346" font-size="12" fill="#4b5563">임시 파일 · UTF-8 BOM · 500명씩 ID 순 조회</text>
+
+    <text x="1120" y="426" font-size="14" font-weight="700">⑤ CSV 파일 저장</text>
+    <text x="1120" y="446" font-size="12" fill="#4b5563">file_metadata(BACKUP_CSV) · 임시 파일 삭제</text>
+
+    <text x="1120" y="526" font-size="14" font-weight="700">⑥ COMPLETED 처리·커밋</text>
+    <text x="1120" y="546" font-size="12" fill="#4b5563">행 잠금 · CSV 연결 · 종료 시각 기록</text>
+
+    <text x="1455" y="358" font-size="14" font-weight="700">⑦ 실패 처리</text>
+    <text x="1455" y="380" font-size="12" fill="#4b5563">연결 안 된 CSV 삭제</text>
+    <text x="1455" y="398" font-size="12" fill="#4b5563">backup-{id}-failure.log 저장</text>
+    <text x="1455" y="416" font-size="12" fill="#4b5563">FAILED 커밋</text>
+
+    <text x="1120" y="666" font-size="14" font-weight="700">⑧ 실행권 반환</text>
+    <text x="1120" y="686" font-size="12" fill="#4b5563">finally · 다음 백업이 막히지 않게</text>
+
+    <text x="1120" y="770" font-size="14" font-weight="700" fill="#ffffff">BackupDto 반환</text>
+  </g>
+
+  <!-- legend -->
+  <g font-size="13" fill="#374151">
+    <text x="40" y="854">백업 상태</text>
+    <rect x="114" y="841" width="16" height="16" rx="3" fill="#f3f4f6" stroke="#6b7280"/>
+    <text x="136" y="854">SKIPPED</text>
+    <rect x="218" y="841" width="16" height="16" rx="3" fill="#dbeafe" stroke="#2563eb"/>
+    <text x="240" y="854">IN_PROGRESS</text>
+    <rect x="350" y="841" width="16" height="16" rx="3" fill="#dcfce7" stroke="#16a34a"/>
+    <text x="372" y="854">COMPLETED</text>
+    <rect x="470" y="841" width="16" height="16" rx="3" fill="#fee2e2" stroke="#dc2626"/>
+    <text x="492" y="854">FAILED</text>
+    <line x1="566" y1="849" x2="606" y2="849" stroke="#dc2626" stroke-width="2" stroke-dasharray="6 4"/>
+    <text x="614" y="854">예외 발생 시</text>
+  </g>
+</svg>
