@@ -21,7 +21,7 @@
 - 컨트롤러 6개의 HTTP 메서드·경로 20개는 API 문서에 모두 있다. 이 대조에는 필드별 유효성 검사와 실제 HTTP 실행이 포함되지 않는다.
 - 부서 가이드 외에 여러 도메인의 영향 범위와 관련 테스트를 한 번에 찾기 어려워 [코드 지도](domains.md)와 [증상별 검증표](verification.md)를 추가했다.
 - [빌드 설정](../../build.gradle)은 Spring Boot 4.2.0이다. CLAUDE.md의 버전 확정 필요 문구는 팀에서 정리할 항목이다. 권장 패키지 예시와 실제 소스도 구분한다.
-- #207로 CLAUDE.md가 들어왔다. pr-description과 issue-requirement-check의 SKILL.md 및 openapi_op.py는 이 커밋에 없다. 팀원 개인 환경의 설치 여부와 실제 스킬 실행은 검증하지 않았다.
+- #207로 CLAUDE.md가 들어왔다. pr-description과 issue-requirement-check의 SKILL.md 및 openapi_op.py는 이 커밋에 없다. 이후 #208에서 [두 스킬과 명세 조회 도구](../KNOWLEDGE_BASE.md)를 추가했다. 개인 환경의 자동 로딩 여부는 별도 확인이 필요하다.
 
 ## 다음 검토 대상
 

@@ -19,7 +19,20 @@
 
 ## 이슈 검토와 PR 작성에 활용하기
 
-아래 요청은 팀 스킬이 설치되지 않은 환경에서도 쓸 수 있다. 스킬을 공유할 때는 동일한 문서 경로를 참조하도록 연결한다.
+1. [요구사항 점검](../.claude/skills/issue-requirement-check/SKILL.md)으로 이슈와 구현을 대조한다. 코드 수정 없이 차이점을 보고한다.
+2. [PR 설명 작성](../.claude/skills/pr-description/SKILL.md)으로 점검 결과와 이번 테스트 근거를 정리한다. 기본 결과물은 본문 초안이다.
+
+[OpenAPI 조회 도구](../.claude/skills/issue-requirement-check/scripts/openapi_op.py)는 Python 3 표준 라이브러리만 사용한다. Git Bash에서 저장소 루트를 기준으로 실행한다. 파일 경로는 각자의 명세 위치에 맞게 바꾼다.
+
+```bash
+# 로컬 JSON에서 백업 API 목록과 상세 응답을 확인한다. 서버에는 요청하지 않는다.
+tool=.claude/skills/issue-requirement-check/scripts/openapi_op.py
+spec="$HOME/Downloads/HRBANK_api-docs.json"
+python3 -I "$tool" "$spec" --list /api/backups
+python3 -I "$tool" "$spec" "GET /api/backups"
+```
+
+Windows에서 python3 명령이 없으면 Python 3 실행 파일 경로나 py -3을 사용한다. 아래 요청은 스킬을 자동 인식하지 않는 도구에서도 사용할 수 있다.
 
 **요구사항 대조 · issue-requirement-check**
 
