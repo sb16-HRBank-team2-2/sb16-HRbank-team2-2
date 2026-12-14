@@ -146,7 +146,8 @@ Entity (entity, entity/type) ── PostgreSQL
 | `name` | VARCHAR(100) | NOT NULL, UNIQUE | 부서 이름 |
 | `description` | VARCHAR(500) | | 부서 설명 |
 | `established_date` | DATE | NOT NULL | 설립일 |
-| `created_at` / `updated_at` | TIMESTAMPTZ | NOT NULL | 생성·수정 시각 (JPA Auditing). `updated_at`은 백업 변경 감지에 쓰인다 |
+| `created_at` / `updated_at` | TIMESTAMPTZ | NOT NULL | 생성·수정 시각 (JPA Auditing) |
+| `backup_revision` | UUID | | 백업에 아직 반영하지 않은 변경 표시. 생성할 때와 이름·설명·설립일이 바뀔 때 새 값이 들어가고, 백업이 완료되면 `NULL`이 된다 |
 
 **employee** — 직원
 
@@ -175,8 +176,9 @@ Entity (entity, entity/type) ── PostgreSQL
 | `memo` | VARCHAR(500) | | 수정 메모 |
 | `ip_address` | VARCHAR(45) | NOT NULL | 요청자 IP (IPv6 길이까지) |
 | `changed_at` | TIMESTAMPTZ | NOT NULL | 변경 일시 |
+| `backup_processed` | BOOLEAN | NOT NULL, DEFAULT FALSE | 백업에 반영됐는지 여부. 백업이 완료되면 `TRUE`가 된다 |
 
-인덱스: `(changed_at, id)`, `(ip_address, id)` — 정렬·커서 조회용, `(employee_number)` — 사번 검색용
+인덱스: `(changed_at, id)`, `(ip_address, id)` — 정렬·커서 조회용, `(employee_number)` — 사번 검색용, `(id) WHERE backup_processed = FALSE` — 백업 대기 이력 조회용
 
 **change_log_diff** — 변경 항목별 전후 값
 
@@ -255,8 +257,8 @@ hr-bank의 배치는 **직원 데이터 백업** 하나다. 전체 직원을 CSV
 | 단계 | 담당 | 내용 |
 |---|---|---|
 | ① 실행권 획득 | `BasicBackupService` | `Semaphore(1)`로 수동·자동 백업이 동시에 돌지 않게 한다. 단일 인스턴스 기준이다. |
-| ② 필요 여부 판단 | `BasicBackupRequirementService` | 마지막 `COMPLETED` 백업의 **시작 시각** 이후에 변경 이력이 있거나, 소속 직원이 있는 부서가 수정됐으면 백업한다. 성공한 백업이 없으면 무조건 백업한다. 시작 시각 기준이라 백업 도중의 변경도 다음 백업에서 잡힌다. |
-| 생략 | `BasicBackupSkipService` | 변경이 없으면 `SKIPPED` 이력(시작·종료 시각 포함)만 남기고 끝낸다. |
+| ② 필요 여부 판단 | `BasicBackupRequirementService` | 아직 백업에 반영하지 않은 변경 이력(`change_log.backup_processed = FALSE`)이 있거나, 소속 직원이 있는 부서에 `backup_revision`이 남아 있으면 백업한다. 변경이 없어도 마지막 `COMPLETED` 백업이 없거나 그 CSV 파일을 읽을 수 없으면 백업한다. 반영 대상은 `IN_PROGRESS`를 남긴 직후에 고정하고 완료할 때 그 대상만 처리됨으로 바꾸므로, 백업 도중의 변경은 다음 백업에서 잡힌다. |
+| 생략 | `BasicBackupSkipService` | ②에서 백업이 필요 없으면 `SKIPPED` 이력(시작·종료 시각 포함)만 남기고 끝낸다. |
 | ③ 진행 이력 | `BasicBackupHistoryService.createInProgress` | `IN_PROGRESS`를 별도 트랜잭션으로 먼저 커밋해, CSV를 만드는 동안 다른 요청에서 진행 상태를 볼 수 있다. |
 | ④ CSV 생성 | `BasicEmployeeCsvExportService`, `EmployeeCsvWriter` | 임시 파일에 UTF-8 BOM을 쓰고, 직원을 ID 순으로 500명씩 조회해 한 행씩 기록한다. 쉼표·따옴표·줄바꿈이 있는 값은 따옴표로 감싼다. |
 | ⑤ 파일 저장 | `BasicBackupCsvStorageService`, `BasicStoredFileService` | 임시 파일 크기를 재고 공통 파일 서비스로 `backup-{id}.csv`를 저장한다. 성공·실패와 관계없이 임시 파일은 지운다. |

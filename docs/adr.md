@@ -277,7 +277,7 @@ JPAExpressions.select(e.count()).from(e).where(e.department.eq(d))
 **결정: 안 B 채택**
 - `runBackup`은 `@Transactional(propagation = NOT_SUPPORTED)`로 트랜잭션 없이 흐름만 조율한다.
 - 진행 이력 생성과 실패 처리는 `REQUIRES_NEW`, 생략·완료 처리는 `@Transactional`로 선언했다. 호출부(`runBackup`)에 트랜잭션이 없으므로 모든 단계가 각자 커밋된다 (`BasicBackupHistoryService`).
-- 변경이 없으면 `SKIPPED`, 실패하면 `FAILED` 이력과 `.log` 파일을 남긴다 (PR #126, PR #127).
+- 변경이 없으면 `SKIPPED`, 실패하면 `FAILED` 이력과 `.log` 파일을 남긴다 (PR #126, PR #127). 변경이 없어도 마지막 완료 백업의 CSV를 읽을 수 없으면 `SKIPPED` 대신 새로 백업한다 (#157).
 - CSV를 저장한 뒤 완료 처리에 실패하면 연결되지 않은 CSV를 지운다.
 
 **선택 이유**

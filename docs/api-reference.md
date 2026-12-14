@@ -431,8 +431,8 @@ hr-bank REST API의 엔드포인트, 요청 파라미터, 요청·응답 스키�
 
 | 이름 | 위치 | 타입 | 필수 | 기본값 | 설명 |
 |---|---|---|---|---|---|
-| `from` | query | string |  |  | 시작 일시 (기본값: 현재로부터 unit 기준 12개 이전) |
-| `to` | query | string |  |  | 종료 일시 (기본값: 현재) |
+| `from` | query | string (date) |  |  | 시작 날짜, `yyyy-MM-dd` 형식 (예: `2025-01-01`, 기본값: 현재로부터 unit 기준 12개 이전) |
+| `to` | query | string (date) |  |  | 종료 날짜, `yyyy-MM-dd` 형식 (예: `2025-12-31`, 기본값: 오늘) |
 | `unit` | query | string |  | `month` | 시간 단위 (day, week, month, quarter, year, 기본값: month) |
 
 **응답**
@@ -462,7 +462,7 @@ hr-bank REST API의 엔드포인트, 요청 파라미터, 요청·응답 스키�
 | `atFrom` | query | string |  |  | 수정 일시(부터) |
 | `atTo` | query | string |  |  | 수정 일시(까지) |
 | `idAfter` | query | integer |  |  | 이전 페이지 마지막 요소 ID |
-| `cursor` | query | string |  |  | 커서 (이전 페이지의 마지막 ID) |
+| `cursor` | query | string |  |  | 커서. 이전 응답의 `nextCursor`를 그대로 보낸다 (마지막 행의 정렬 값, [1-2](#1-2-커서-페이지네이션) 참고) |
 | `size` | query | integer |  | `10` | 페이지 크기 |
 | `sortField` | query | string |  | `at` | 정렬 필드 (ipAddress, at) |
 | `sortDirection` | query | string |  | `desc` | 정렬 방향 (asc, desc) |
@@ -539,7 +539,7 @@ hr-bank REST API의 엔드포인트, 요청 파라미터, 요청·응답 스키�
 | `startedAtFrom` | query | string |  |  | 시작 시간(부터) |
 | `startedAtTo` | query | string |  |  | 시작 시간(까지) |
 | `idAfter` | query | integer |  |  | 이전 페이지 마지막 요소 ID |
-| `cursor` | query | string |  |  | 커서 (이전 페이지의 마지막 ID) |
+| `cursor` | query | string |  |  | 커서. 이전 응답의 `nextCursor`를 그대로 보낸다 (마지막 행의 정렬 값, [1-2](#1-2-커서-페이지네이션) 참고) |
 | `size` | query | integer |  | `10` | 페이지 크기 |
 | `sortField` | query | string |  | `startedAt` | 정렬 필드 (startedAt, endedAt, status) |
 | `sortDirection` | query | string |  | `DESC` | 정렬 방향 (ASC, DESC) |
@@ -689,9 +689,9 @@ hr-bank REST API의 엔드포인트, 요청 파라미터, 요청·응답 스키�
 | `id` | integer (int64) | 백업 ID | `1` |
 | `worker` | string | 작업자 | `192.168.0.1` |
 | `startedAt` | string (date-time) | 시작 시간 | `2023-01-01T12:00:00Z` |
-| `endedAt` | string (date-time) | 종료 시간 | `2023-01-01T12:05:00Z` |
-| `status` | string (IN_PROGRESS, COMPLETED, SKIPPED, FAILED) | 상태 (진행중, 완료, 실패) | `완료` |
-| `fileId` | integer (int64) | 백업 파일 ID | `1` |
+| `endedAt` | string (date-time), nullable | 종료 시간. 진행 중(`IN_PROGRESS`)이면 `null` | `2023-01-01T12:05:00Z` |
+| `status` | string (IN_PROGRESS, COMPLETED, SKIPPED, FAILED) | 상태 (진행중, 완료, 건너뜀, 실패) | `완료` |
+| `fileId` | integer (int64), nullable | 결과 파일 ID (완료는 CSV, 실패는 `.log`). 진행 중·건너뜀이거나 실패 로그를 저장하지 못했으면 `null` | `1` |
 
 ### EmployeeUpdateRequest
 
