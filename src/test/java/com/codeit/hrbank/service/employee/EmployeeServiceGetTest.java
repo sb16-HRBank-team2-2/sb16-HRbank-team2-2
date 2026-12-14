@@ -15,16 +15,17 @@ import com.codeit.hrbank.service.StoredFileService;
 import com.codeit.hrbank.service.basic.BasicEmployeeService;
 import java.time.LocalDate;
 import java.util.Optional;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 class EmployeeServiceGetTest {
 
@@ -41,7 +42,8 @@ class EmployeeServiceGetTest {
     );
 
     @Test
-    void 직원_상세_조회_성공() {
+    @DisplayName("직원 ID로 조회하면 매퍼가 변환한 직원 상세 DTO를 반환한다")
+    void getEmployee() {
         // given
         Long id = 1L;
         LocalDate hireDate = LocalDate.of(2026, 12, 8);
@@ -54,8 +56,8 @@ class EmployeeServiceGetTest {
                 "개발자", hireDate, EmployeeStatus.ACTIVE, null
         );
 
-        when(employeeRepository.findById(id)).thenReturn(Optional.of(employee));
-        when(employeeMapper.toDto(employee)).thenReturn(expected);
+        given(employeeRepository.findById(id)).willReturn(Optional.of(employee));
+        given(employeeMapper.toDto(employee)).willReturn(expected);
 
         // when
         EmployeeDto result = basicEmployeeService.get(id);
@@ -67,18 +69,17 @@ class EmployeeServiceGetTest {
     }
 
     @Test
-    void 존재하지_않는_직원_조회_실패() {
+    @DisplayName("존재하지 않는 직원을 조회하면 EMPLOYEE_NOT_FOUND 예외가 발생하고 DTO로 변환하지 않는다")
+    void getWithMissingEmployee() {
         // given
         Long id = 999L;
-        when(employeeRepository.findById(id)).thenReturn(Optional.empty());
+        given(employeeRepository.findById(id)).willReturn(Optional.empty());
 
-        // when
+        // when & then
         BusinessException exception = assertThrows(
                 BusinessException.class,
                 () -> basicEmployeeService.get(id)
         );
-
-        // then
         assertEquals(ErrorCode.EMPLOYEE_NOT_FOUND, exception.getErrorCode());
         verify(employeeRepository).findById(id);
         verify(employeeMapper, never()).toDto(any());

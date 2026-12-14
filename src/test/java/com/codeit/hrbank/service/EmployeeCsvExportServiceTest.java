@@ -41,24 +41,30 @@ class EmployeeCsvExportServiceTest {
     @Test
     @DisplayName("직원이 없으면 CSV 헤더만 출력한다")
     void writesOnlyHeaderWhenNoEmployeesExist() throws IOException {
+        // given
         ByteArrayOutputStream output = new ByteArrayOutputStream();
 
+        // when
         exportService.writeEmployeeCsv(output);
 
+        // then
         assertThat(output.toString(StandardCharsets.UTF_8)).isEqualTo(HEADER + "\r\n");
     }
 
     @Test
     @DisplayName("한글 직원명과 부서명을 UTF-8로 보존하고 헤더 순서대로 출력한다")
     void writesEmployeeDataInUtf8() throws IOException {
+        // given
         Department department = saveDepartment();
         String employeeNumber = saveEmployee(department, 1, "김하늘");
         flushAndClear();
 
         ByteArrayOutputStream output = new ByteArrayOutputStream();
 
+        // when
         exportService.writeEmployeeCsv(output);
 
+        // then
         String expected =
                 HEADER
                         + "\r\n"
@@ -72,6 +78,7 @@ class EmployeeCsvExportServiceTest {
     @Test
     @DisplayName("직원이 501명이면 두 묶음을 ID 순서대로 누락이나 중복 없이 출력한다")
     void writesAllEmployeesAcrossBatches() throws IOException {
+        // given
         Department department = saveDepartment();
 
         // 첫 조회 한도인 500명을 한 명 초과해 다음 조회까지 실행되게 한다.
@@ -82,8 +89,10 @@ class EmployeeCsvExportServiceTest {
 
         ByteArrayOutputStream output = new ByteArrayOutputStream();
 
+        // when
         exportService.writeEmployeeCsv(output);
 
+        // then
         assertThat(output.toString(StandardCharsets.UTF_8).lines().toList())
                 .hasSize(502)
                 .first()

@@ -13,6 +13,7 @@ import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -44,25 +45,33 @@ class BackupRepositoryCursorTest {
     }
 
     @Test
+    @DisplayName("시작 시각 내림차순으로 한 건씩 넘기면 시작 시각이 같은 이력은 id 내림차순으로 누락·중복 없이 조회된다")
     void pagesThroughTiedStartedAtDescending() {
+        // when & then
         assertPages(SortField.STARTED_AT, SortDirection.DESC,
                 List.of(secondNullId, firstNullId, secondId, firstId));
     }
 
     @Test
+    @DisplayName("종료 시각 오름차순으로 한 건씩 넘기면 동률은 id 오름차순, 종료 시각이 없는 이력은 마지막으로 조회된다")
     void pagesThroughTiedEndedAtAndNullsAscending() {
+        // when & then
         assertPages(SortField.ENDED_AT, SortDirection.ASC,
                 List.of(firstId, secondId, firstNullId, secondNullId));
     }
 
     @Test
+    @DisplayName("종료 시각 내림차순으로 한 건씩 넘기면 동률은 id 내림차순, 종료 시각이 없는 이력은 마지막으로 조회된다")
     void pagesThroughTiedEndedAtAndNullsDescending() {
+        // when & then
         assertPages(SortField.ENDED_AT, SortDirection.DESC,
                 List.of(secondId, firstId, secondNullId, firstNullId));
     }
 
     @Test
+    @DisplayName("상태로 정렬해 한 건씩 넘기면 오름차순과 내림차순 모두 같은 상태의 이력이 누락·중복 없이 조회된다")
     void pagesThroughStatusGroupsInBothDirections() {
+        // when & then
         assertPages(SortField.STATUS, SortDirection.ASC,
                 List.of(firstNullId, secondNullId, firstId, secondId));
         assertPages(SortField.STATUS, SortDirection.DESC,
@@ -70,15 +79,20 @@ class BackupRepositoryCursorTest {
     }
 
     @Test
+    @DisplayName("종료 시각이 없는 이력의 idAfter만 보내면 커서를 복원해 다음 이력을 조회한다")
     void restoresNullEndedAtCursorFromIdAfterOnly() {
+        // when
         var result = page(SortField.ENDED_AT, SortDirection.ASC, null, firstNullId);
 
+        // then
         assertThat(result.content()).extracting(Backup::getId).containsExactly(secondNullId);
         assertThat(result.hasNext()).isFalse();
     }
 
     @Test
+    @DisplayName("idAfter 없이 cursor만 보내면 INVALID_CURSOR 예외가 발생한다")
     void rejectsCursorWithoutIdAfter() {
+        // when & then
         assertThatThrownBy(() -> page(SortField.STARTED_AT, SortDirection.ASC, BASE.toString(), null))
                 .isInstanceOfSatisfying(
                         BusinessException.class,
@@ -87,7 +101,9 @@ class BackupRepositoryCursorTest {
 
     // 마지막 페이지의 size는 요청 한도가 아니라 실제 남은 행 수를 반환해야 한다.
     @Test
+    @DisplayName("마지막 페이지가 일부만 차면 size는 요청 한도가 아니라 실제 남은 행 수이다")
     void reportsActualSizeOnPartialLastPage() {
+        // when
         var first =
                 repository.searchByCursor(
                         "system", null, null, null, SortField.STARTED_AT, SortDirection.DESC, null, null, 3);
@@ -96,6 +112,7 @@ class BackupRepositoryCursorTest {
                         "system", null, null, null, SortField.STARTED_AT, SortDirection.DESC,
                         first.nextCursor(), first.nextIdAfter(), 3);
 
+        // then
         assertThat(first.hasNext()).isTrue();
         assertThat(last.content()).extracting(Backup::getId).containsExactly(firstId);
         assertThat(last.size()).isEqualTo(1);
@@ -105,12 +122,15 @@ class BackupRepositoryCursorTest {
 
     // 마지막 행 이후에는 검색 전체 건수가 있어도 현재 페이지 크기는 0이다.
     @Test
+    @DisplayName("마지막 행 이후 페이지를 조회하면 size는 0이고 전체 건수는 그대로 반환한다")
     void reportsZeroSizeOnEmptyPage() {
+        // when
         var result =
                 repository.searchByCursor(
                         "system", null, null, null, SortField.STARTED_AT, SortDirection.DESC,
                         BASE.toString(), firstId, 3);
 
+        // then
         assertThat(result.content()).isEmpty();
         assertThat(result.size()).isZero();
         assertThat(result.totalElements()).isEqualTo(4);

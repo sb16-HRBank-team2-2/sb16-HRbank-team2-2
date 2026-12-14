@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,8 +48,10 @@ class BackupEmployeeFileIntegrationTest {
     }
 
     @Test
+    @DisplayName("직원 생성·수정·삭제 후 백업하면 변경이 반영된 CSV를 내려받을 수 있고 변경이 없으면 건너뛴다")
     @Sql(statements = "CREATE SEQUENCE IF NOT EXISTS employee_number_seq START WITH 1")
     void employeeChangesProduceDownloadableSnapshots() throws IOException {
+        // given
         LocalDate date = LocalDate.of(2026, 12, 1);
         long departmentId = departmentService.create(
                 new DepartmentCreateRequest("검증팀", null, date)).id();
@@ -56,6 +59,7 @@ class BackupEmployeeFileIntegrationTest {
                 new EmployeeCreateRequest("검증직원", EMAIL, departmentId, "기존 직함", date, null),
                 null, WORKER).id();
 
+        // when & then
         assertThat(downloadCsv(backupService.runBackup(WORKER)))
                 .contains("검증직원," + EMAIL + ",검증팀,기존 직함,");
         assertThat(backupService.runBackup(WORKER).status()).isEqualTo(BackupStatus.SKIPPED);

@@ -30,6 +30,7 @@ class BackupRepositoryTest {
     @Test
     @DisplayName("더 최근에 실패하거나 생략된 백업이 있어도 최신 완료 이력만 조회한다")
     void findsLatestCompletedBackup() {
+        // given
         Instant startedAt = Instant.parse("2026-12-08T03:00:00Z");
         // 최신 이력을 먼저 저장해 ID가 더 작아도 시작 시각이 우선하는지 확인한다.
         Long latestCompletedId = saveBackup(BackupStatus.COMPLETED, startedAt.plusSeconds(60));
@@ -41,6 +42,7 @@ class BackupRepositoryTest {
         entityManager.flush();
         entityManager.clear();
 
+        // when & then
         assertThat(backupRepository.findFirstByStatusOrderByStartedAtDescIdDesc(BackupStatus.COMPLETED))
                 .hasValueSatisfying(backup ->
                         assertThat(ReflectionTestUtils.getField(backup, "id")).isEqualTo(latestCompletedId));
@@ -49,6 +51,7 @@ class BackupRepositoryTest {
     @Test
     @DisplayName("완료 이력의 시작 시각이 같으면 ID가 더 큰 이력을 조회한다")
     void breaksTiesById() {
+        // given
         Instant startedAt = Instant.parse("2026-12-08T03:00:00Z");
         saveBackup(BackupStatus.COMPLETED, startedAt);
         Long laterId = saveBackup(BackupStatus.COMPLETED, startedAt);
@@ -56,6 +59,7 @@ class BackupRepositoryTest {
         entityManager.flush();
         entityManager.clear();
 
+        // when & then
         assertThat(backupRepository.findFirstByStatusOrderByStartedAtDescIdDesc(BackupStatus.COMPLETED))
                 .hasValueSatisfying(
                         backup -> assertThat(ReflectionTestUtils.getField(backup, "id")).isEqualTo(laterId));
@@ -64,8 +68,10 @@ class BackupRepositoryTest {
     @Test
     @DisplayName("완료 이력이 없으면 빈 결과를 반환한다")
     void returnsEmptyWhenNoCompletedBackupExists() {
+        // given
         saveBackup(BackupStatus.FAILED, Instant.parse("2026-12-08T03:00:00Z"));
 
+        // when & then
         assertThat(backupRepository.findFirstByStatusOrderByStartedAtDescIdDesc(BackupStatus.COMPLETED))
                 .isEmpty();
     }

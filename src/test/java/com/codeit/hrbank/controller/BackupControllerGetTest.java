@@ -16,6 +16,7 @@ import com.codeit.hrbank.service.BackupQueryService;
 import com.codeit.hrbank.service.BackupService;
 import java.time.Instant;
 import java.util.List;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -32,7 +33,9 @@ class BackupControllerGetTest {
             .build();
 
     @Test
+    @DisplayName("파라미터를 생략하면 기본 검색 조건으로 조회하고 커서 페이지로 응답한다")
     void returnsCursorPageWithDefaultSearchOptions() throws Exception {
+        // given
         // 파라미터를 생략하면 기본값으로 호출하고 응답에는 실제 페이지 크기를 노출한다.
         var request = new BackupSearchRequest(null, null, null, null, null, null, 10, "startedAt", "DESC");
         var item = new BackupDto(
@@ -40,6 +43,7 @@ class BackupControllerGetTest {
         given(backupQueryService.search(request))
                 .willReturn(new CursorPageResponse<>(List.of(item), STARTED_AT.toString(), 10L, 1, 12L, true));
 
+        // when & then
         mockMvc.perform(get(URL))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].id").value(10))
@@ -55,7 +59,9 @@ class BackupControllerGetTest {
     }
 
     @Test
+    @DisplayName("검색 필터를 바인딩하고 종료 시각이 없는 구간의 cursor 문자열 null을 그대로 전달한다")
     void bindsFiltersAndPassesNullEndedAtCursorAsText() throws Exception {
+        // given
         // 종료 시각이 없는 구간을 가리키는 문자열 커서를 그대로 전달한다.
         Instant to = STARTED_AT.plusSeconds(60);
         var request =
@@ -63,6 +69,7 @@ class BackupControllerGetTest {
         given(backupQueryService.search(request))
                 .willReturn(new CursorPageResponse<>(List.of(), null, null, 0, 4L, false));
 
+        // when & then
         mockMvc.perform(get(URL)
                         .param("worker", "system")
                         .param("status", "IN_PROGRESS")

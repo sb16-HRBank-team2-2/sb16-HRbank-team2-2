@@ -26,9 +26,11 @@ class BackupJpaTest {
     @Test
     @DisplayName("진행 중인 백업은 종료 시각과 파일 없이 저장하고 조회할 수 있다")
     void savesInProgressBackupWithoutFile() {
+        // given
         Instant startedAt = Instant.parse("2026-12-08T03:00:00Z");
         Backup backup = Backup.createInProgress("system", startedAt);
 
+        // when
         entityManager.persist(backup);
         Long backupId = (Long) ReflectionTestUtils.getField(backup, "id");
 
@@ -38,6 +40,7 @@ class BackupJpaTest {
 
         Backup saved = entityManager.find(Backup.class, backupId);
 
+        // then
         assertThat(saved).isNotNull();
         assertThat(ReflectionTestUtils.getField(saved, "worker")).isEqualTo("system");
         assertThat(ReflectionTestUtils.getField(saved, "startedAt")).isEqualTo(startedAt);
@@ -49,6 +52,7 @@ class BackupJpaTest {
     @Test
     @DisplayName("백업 이력에 연결된 결과 파일의 ID를 다시 조회할 수 있다")
     void savesBackupWithStoredFile() {
+        // given
         Instant startedAt = Instant.parse("2026-12-08T03:00:00Z");
         StoredFile file =
                 new StoredFile(
@@ -63,11 +67,13 @@ class BackupJpaTest {
         entityManager.persist(backup);
         Long backupId = (Long) ReflectionTestUtils.getField(backup, "id");
 
+        // when
         entityManager.flush();
         entityManager.clear();
 
         Backup saved = entityManager.find(Backup.class, backupId);
 
+        // then
         assertThat(saved).isNotNull();
         StoredFile savedFile = (StoredFile) ReflectionTestUtils.getField(saved, "storedFile");
         assertThat(savedFile).isNotNull();
@@ -77,10 +83,12 @@ class BackupJpaTest {
     @Test
     @DisplayName("생략된 백업은 종료 시각을 기록하고 결과 파일 없이 저장한다")
     void savesSkippedBackupWithoutFile() {
+        // given
         Instant startedAt = Instant.parse("2026-12-08T03:00:00Z");
         Instant endedAt = startedAt.plusSeconds(1);
         Backup backup = Backup.createSkipped("system", startedAt, endedAt);
 
+        // when
         // 저장 후 영속성 컨텍스트를 비워 DB에 기록된 상태를 검증한다.
         entityManager.persist(backup);
         entityManager.flush();
@@ -89,6 +97,7 @@ class BackupJpaTest {
 
         Backup saved = entityManager.find(Backup.class, backupId);
 
+        // then
         assertThat(saved).isNotNull();
         assertThat(ReflectionTestUtils.getField(saved, "status")).isEqualTo(BackupStatus.SKIPPED);
         assertThat(ReflectionTestUtils.getField(saved, "worker")).isEqualTo("system");

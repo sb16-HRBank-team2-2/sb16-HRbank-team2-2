@@ -8,6 +8,7 @@ import com.codeit.hrbank.entity.Employee;
 import com.codeit.hrbank.entity.type.EmployeeStatus;
 import java.time.LocalDate;
 import java.util.List;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -27,8 +28,10 @@ class EmployeeRepositorySearchTest {
     private TestEntityManager entityManager;
 
     @Test
-    void 재직_상태로_검색하면_재직_직원만_조회된다() {
-        // given: 재직 직원과 퇴사 직원을 DB에 준비한다.
+    @DisplayName("재직 상태로 검색하면 재직 직원만 조회된다")
+    void searchesOnlyActiveEmployeesByStatus() {
+        // given
+        // 재직 직원과 퇴사 직원을 DB에 준비한다.
         LocalDate hireDate = LocalDate.of(2026, 12, 8);
         Department department = entityManager.persist(
                 new Department("개발팀", "백엔드 개발", hireDate)
@@ -50,21 +53,25 @@ class EmployeeRepositorySearchTest {
         entityManager.flush();
         entityManager.clear();
 
-        // when: 검색 조건 일곱 개 중 상태만 지정한다.
+        // when
+        // 검색 조건 일곱 개 중 상태만 지정한다.
         EmployeeSearchRequest request = new EmployeeSearchRequest(
                 null, null, null, null, null, null, EmployeeStatus.ACTIVE
         );
 
         List<Employee> result = employeeRepository.search(request);
 
-        // then: 조회 결과에 재직 직원의 사번만 있는지 확인한다.
+        // then
+        // 조회 결과에 재직 직원의 사번만 있는지 확인한다.
         assertThat(result)
                 .extracting(Employee::getEmployeeNumber)
                 .containsExactly("EMP-260001");
     }
 
     @Test
-    void 이름이나_이메일이_일치하는_재직_직원만_조회된다() {
+    @DisplayName("이름이나 이메일이 일치하는 재직 직원만 조회된다")
+    void searchesActiveEmployeesMatchingNameOrEmail() {
+        // given
         LocalDate hireDate = LocalDate.of(2026, 12, 8);
         Department department = entityManager.persist(
                 new Department("개발팀", null, hireDate)
@@ -89,13 +96,16 @@ class EmployeeRepositorySearchTest {
                 "dev", null, null, null, null, null, EmployeeStatus.ACTIVE
         );
 
+        // when & then
         assertThat(employeeRepository.search(request))
                 .extracting(Employee::getEmployeeNumber)
                 .containsExactlyInAnyOrder("EMP-260001", "EMP-260002");
     }
 
     @Test
-    void 검색_조건이_없으면_모든_직원을_조회한다() {
+    @DisplayName("검색 조건이 없으면 모든 직원을 조회한다")
+    void searchesAllEmployeesWithoutConditions() {
+        // given
         LocalDate hireDate = LocalDate.of(2026, 12, 8);
         Department department = entityManager.persist(
                 new Department("개발팀", null, hireDate)
@@ -114,13 +124,16 @@ class EmployeeRepositorySearchTest {
                 null, null, null, null, null, null, null
         );
 
+        // when & then
         assertThat(employeeRepository.search(request))
                 .extracting(Employee::getEmployeeNumber)
                 .containsExactlyInAnyOrder("EMP-260001", "EMP-260002");
     }
 
     @Test
-    void 입사일_범위로_검색하면_시작일과_종료일이_포함된다() {
+    @DisplayName("입사일 범위로 검색하면 시작일과 종료일이 포함된다")
+    void searchesByHireDateRangeInclusive() {
+        // given
         LocalDate from = LocalDate.of(2026, 12, 1);
         LocalDate to = LocalDate.of(2026, 12, 31);
         Department department = entityManager.persist(
@@ -139,6 +152,7 @@ class EmployeeRepositorySearchTest {
                 null, null, null, null, from, to, null
         );
 
+        // when & then
         assertThat(employeeRepository.search(request))
                 .extracting(Employee::getEmployeeNumber)
                 .containsExactlyInAnyOrder("EMP-260001", "EMP-260002");

@@ -20,6 +20,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.test.web.servlet.MockMvc;
@@ -47,7 +48,9 @@ class EmployeeStatsControllerTest {
     }
 
     @Test
-    void 직원_수_조회는_상태와_입사일_범위를_적용하고_숫자를_반환한다() throws Exception {
+    @DisplayName("직원 수 조회는 상태와 입사일 범위를 적용하고 숫자를 반환한다")
+    void countWithStatusAndHireDateRange() throws Exception {
+        // given
         LocalDate fromDate = LocalDate.of(2026, 12, 1);
         LocalDate toDate = LocalDate.of(2026, 12, 10);
 
@@ -57,6 +60,7 @@ class EmployeeStatsControllerTest {
 
         given(employeeRepository.countBySearchConditions(expectedSearch)).willReturn(3L);
 
+        // when & then
         mockMvc.perform(get(COUNT_URL)
                         .param("status", "ACTIVE")
                         .param("fromDate", fromDate.toString())
@@ -68,13 +72,16 @@ class EmployeeStatsControllerTest {
     }
 
     @Test
-    void 직원_수_조회에서_toDate를_생략하면_오늘을_종료일로_사용한다() throws Exception {
+    @DisplayName("직원 수 조회에서 toDate를 생략하면 오늘을 종료일로 사용한다")
+    void countWithoutToDateUsesToday() throws Exception {
+        // given
         LocalDate beforeRequest = LocalDate.now();
         LocalDate fromDate = beforeRequest.minusDays(7);
 
         given(employeeRepository.countBySearchConditions(any(EmployeeSearchRequest.class)))
                 .willReturn(2L);
 
+        // when & then
         mockMvc.perform(get(COUNT_URL)
                         .param("status", "ACTIVE")
                         .param("fromDate", fromDate.toString()))
@@ -94,7 +101,9 @@ class EmployeeStatsControllerTest {
     }
 
     @Test
-    void 분포_조회에서_groupBy를_생략하면_부서별_분포를_반환한다() throws Exception {
+    @DisplayName("분포 조회에서 groupBy를 생략하면 부서별 분포를 반환한다")
+    void distributionGroupedByDepartmentByDefault() throws Exception {
+        // given
         List<EmployeeRepository.DistributionCount> groups = List.of(
                 distributionCount("개발팀", 3L),
                 distributionCount("운영팀", 1L)
@@ -103,6 +112,7 @@ class EmployeeStatsControllerTest {
         given(employeeRepository.countGroupedByDepartment(EmployeeStatus.ACTIVE))
                 .willReturn(groups);
 
+        // when & then
         mockMvc.perform(get(DISTRIBUTION_URL).param("status", "ACTIVE"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
@@ -117,13 +127,16 @@ class EmployeeStatsControllerTest {
     }
 
     @Test
-    void groupBy가_position이면_직함별_분포를_반환한다() throws Exception {
+    @DisplayName("groupBy가 position이면 직함별 분포를 반환한다")
+    void distributionGroupedByPosition() throws Exception {
+        // given
         List<EmployeeRepository.DistributionCount> groups =
                 List.of(distributionCount("개발자", 2L));
 
         given(employeeRepository.countGroupedByPosition(EmployeeStatus.ACTIVE))
                 .willReturn(groups);
 
+        // when & then
         mockMvc.perform(get(DISTRIBUTION_URL)
                         .param("groupBy", "position")
                         .param("status", "ACTIVE"))

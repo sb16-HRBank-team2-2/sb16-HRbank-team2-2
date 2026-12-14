@@ -10,6 +10,7 @@ import com.codeit.hrbank.entity.type.EmployeeStatus;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -58,21 +59,28 @@ class EmployeeStatsRepositoryTest {
     }
 
     @Test
-    void 직원_수는_입사일_양쪽_경계를_포함하고_상태로_필터링한다() {
+    @DisplayName("직원 수는 입사일 양쪽 경계를 포함하고 상태로 필터링한다")
+    void countsByHireDateRangeInclusiveAndStatus() {
+        // given
         EmployeeSearchRequest request = new EmployeeSearchRequest(
                 null, null, null, null, FROM_DATE, TO_DATE, EmployeeStatus.ACTIVE
         );
 
+        // when
         long count = employeeRepository.countBySearchConditions(request);
 
+        // then
         assertThat(count).isEqualTo(2L);
     }
 
     @Test
-    void 재직_직원을_부서별로_집계한다() {
+    @DisplayName("재직 직원을 부서별로 집계한다")
+    void countsActiveEmployeesByDepartment() {
+        // when
         List<EmployeeRepository.DistributionCount> result =
                 employeeRepository.countGroupedByDepartment(EmployeeStatus.ACTIVE);
 
+        // then
         assertThat(result)
                 .extracting(
                         EmployeeRepository.DistributionCount::getGroupKey,
@@ -85,10 +93,13 @@ class EmployeeStatsRepositoryTest {
     }
 
     @Test
-    void 재직_직원을_직함별로_집계한다() {
+    @DisplayName("재직 직원을 직함별로 집계한다")
+    void countsActiveEmployeesByPosition() {
+        // when
         List<EmployeeRepository.DistributionCount> result =
                 employeeRepository.countGroupedByPosition(EmployeeStatus.ACTIVE);
 
+        // then
         assertThat(result)
                 .extracting(
                         EmployeeRepository.DistributionCount::getGroupKey,
@@ -101,10 +112,13 @@ class EmployeeStatsRepositoryTest {
     }
 
     @Test
-    void 상태를_지정하지_않으면_휴직_직원도_부서별_집계에_포함한다() {
+    @DisplayName("상태를 지정하지 않으면 휴직 직원도 부서별 집계에 포함한다")
+    void countsByDepartmentIncludingOnLeaveWhenStatusIsNull() {
+        // when
         List<EmployeeRepository.DistributionCount> result =
                 employeeRepository.countGroupedByDepartment(null);
 
+        // then
         assertThat(result)
                 .extracting(
                         EmployeeRepository.DistributionCount::getGroupKey,

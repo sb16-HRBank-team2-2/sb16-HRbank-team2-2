@@ -23,6 +23,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -44,7 +45,9 @@ class EmployeeListControllerTest {
     }
 
     @Test
-    void 직원_목록을_조회하면_기본_페이지_옵션을_적용하고_200으로_응답한다() throws Exception {
+    @DisplayName("직원 목록을 조회하면 기본 페이지 옵션을 적용하고 200으로 응답한다")
+    void searchWithDefaultPageOptions() throws Exception {
+        // given
         EmployeeSearchRequest searchRequest = new EmployeeSearchRequest(
                 null, null, null, null, null, null, EmployeeStatus.ACTIVE
         );
@@ -62,6 +65,7 @@ class EmployeeListControllerTest {
                         List.of(employee), null, null, 1, 1L, false
                 ));
 
+        // when & then
         mockMvc.perform(get(URL).param("status", "ACTIVE"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(1))
@@ -76,17 +80,23 @@ class EmployeeListControllerTest {
     }
 
     @Test
-    void 페이지_크기가_0이면_400으로_응답한다() throws Exception {
+    @DisplayName("페이지 크기가 0이면 400으로 응답한다")
+    void searchWithZeroPageSize() throws Exception {
+        // when & then
         assertInvalidPageSize("0");
     }
 
     @Test
-    void 페이지_크기가_101이면_400으로_응답한다() throws Exception {
+    @DisplayName("페이지 크기가 101이면 400으로 응답한다")
+    void searchWithTooLargePageSize() throws Exception {
+        // when & then
         assertInvalidPageSize("101");
     }
 
     @Test
-    void cursor만_전달하면_커서_오류를_400으로_응답한다() throws Exception {
+    @DisplayName("cursor만 전달하면 커서 오류를 400으로 응답한다")
+    void searchWithCursorOnly() throws Exception {
+        // given
         EmployeeSearchRequest searchRequest = new EmployeeSearchRequest(
                 null, null, null, null, null, null, null
         );
@@ -97,6 +107,7 @@ class EmployeeListControllerTest {
         given(employeeService.search(searchRequest, pageRequest))
                 .willThrow(new BusinessException(ErrorCode.INVALID_CURSOR, details));
 
+        // when & then
         mockMvc.perform(get(URL).param("cursor", "김민수"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))

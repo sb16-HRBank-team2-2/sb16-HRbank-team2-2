@@ -59,12 +59,14 @@ class ChangeLogControllerTest {
     @Test
     @DisplayName("목록 조회 시 쿼리 파라미터를 검색 조건으로 받아 200과 페이지 응답을 반환한다")
     void search() throws Exception {
+        // given
         CursorPageResponse<ChangeLogDto> page = new CursorPageResponse<>(
                 List.of(new ChangeLogDto(7L, ChangeLogType.UPDATED, "EMP-001", "승진",
                         "10.0.0.1", Instant.parse("2026-12-09T06:00:00Z"))),
                 "10.0.0.1", 7L, 1, 3L, true);
         given(changeLogService.search(any())).willReturn(page);
 
+        // when & then
         mockMvc.perform(get("/api/change-logs")
                         .param("employeeNumber", "EMP")
                         .param("type", "UPDATED")
@@ -99,9 +101,11 @@ class ChangeLogControllerTest {
     @Test
     @DisplayName("파라미터 없이 목록을 조회하면 size=10, sortField=at, sortDirection=desc가 적용된다")
     void searchWithDefaults() throws Exception {
+        // given
         given(changeLogService.search(any())).willReturn(
                 new CursorPageResponse<>(List.of(), null, null, 0, 0L, false));
 
+        // when & then
         mockMvc.perform(get("/api/change-logs"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.hasNext").value(false));
@@ -115,9 +119,11 @@ class ChangeLogControllerTest {
     @Test
     @DisplayName("다음 페이지 요청의 cursor와 idAfter를 그대로 전달한다")
     void searchNextPage() throws Exception {
+        // given
         given(changeLogService.search(any())).willReturn(
                 new CursorPageResponse<>(List.of(), null, null, 0, 0L, false));
 
+        // when & then
         mockMvc.perform(get("/api/change-logs")
                         .param("cursor", "2026-12-08T00:00:00Z")
                         .param("idAfter", "8"))
@@ -131,9 +137,11 @@ class ChangeLogControllerTest {
     @Test
     @DisplayName("지원하지 않는 정렬 필드면 400을 반환한다")
     void searchInvalidSortField() throws Exception {
+        // given
         given(changeLogService.search(any()))
                 .willThrow(new BusinessException(ErrorCode.INVALID_SORT_FIELD));
 
+        // when & then
         mockMvc.perform(get("/api/change-logs").param("sortField", "memo"))
                 .andExpect(status().isBadRequest());
     }
@@ -141,6 +149,7 @@ class ChangeLogControllerTest {
     @Test
     @DisplayName("size가 1~100 범위를 벗어나면 서비스를 호출하지 않고 400을 반환한다")
     void searchInvalidSize() throws Exception {
+        // when & then
         mockMvc.perform(get("/api/change-logs").param("size", "0"))
                 .andExpect(status().isBadRequest());
         mockMvc.perform(get("/api/change-logs").param("size", "101"))
@@ -152,6 +161,7 @@ class ChangeLogControllerTest {
     @Test
     @DisplayName("유형이나 시각 형식이 잘못되면 서비스를 호출하지 않고 400을 반환한다")
     void searchInvalidTypeOrDate() throws Exception {
+        // when & then
         mockMvc.perform(get("/api/change-logs").param("type", "WRONG"))
                 .andExpect(status().isBadRequest());
         mockMvc.perform(get("/api/change-logs").param("atFrom", "2026-13-99"))
@@ -165,12 +175,14 @@ class ChangeLogControllerTest {
     @Test
     @DisplayName("이력 상세 조회에 성공하면 200과 상세 정보를 반환한다")
     void findDetail() throws Exception {
+        // given
         ChangeLogDetailDto detail = new ChangeLogDetailDto(
                 7L, ChangeLogType.UPDATED, "EMP-001", "승진", "203.0.113.7",
                 Instant.parse("2026-12-09T06:00:00Z"), "김철수", null,
                 List.of(new DiffDto("position", "사원", "대리")));
         given(changeLogService.findDetail(7L)).willReturn(detail);
 
+        // when & then
         mockMvc.perform(get("/api/change-logs/7"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(7))
@@ -185,9 +197,11 @@ class ChangeLogControllerTest {
     @Test
     @DisplayName("없는 이력을 조회하면 404를 반환한다")
     void findDetailNotFound() throws Exception {
+        // given
         given(changeLogService.findDetail(999L))
                 .willThrow(new BusinessException(ErrorCode.CHANGE_LOG_NOT_FOUND));
 
+        // when & then
         mockMvc.perform(get("/api/change-logs/999"))
                 .andExpect(status().isNotFound());
     }
@@ -195,6 +209,7 @@ class ChangeLogControllerTest {
     @Test
     @DisplayName("id가 숫자가 아니면 400을 반환한다")
     void findDetailInvalidId() throws Exception {
+        // when & then
         mockMvc.perform(get("/api/change-logs/abc"))
                 .andExpect(status().isBadRequest());
     }

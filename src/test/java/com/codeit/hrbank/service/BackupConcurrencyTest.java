@@ -3,9 +3,9 @@ package com.codeit.hrbank.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 
 import com.codeit.hrbank.entity.Backup;
 import com.codeit.hrbank.entity.type.BackupStatus;
@@ -18,15 +18,18 @@ import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 class BackupConcurrencyTest {
 
     @ParameterizedTest
+    @DisplayName("백업 실행 중 겹친 요청은 BACKUP_ALREADY_IN_PROGRESS로 거부하고 실패 후에는 실행권을 반환한다")
     @CsvSource({"192.0.2.10, system", "system, 192.0.2.10", "192.0.2.10, 192.0.2.11", "system, system"})
     void rejectsOverlappingRunAndReleasesPermitAfterFailure(
             String activeWorker, String overlappingWorker) throws Exception {
+        // given
         BackupSkipService skipService = mock(BackupSkipService.class);
         BackupHistoryService historyService = mock(BackupHistoryService.class);
         BackupCsvStorageService csvService = mock(BackupCsvStorageService.class);
@@ -39,20 +42,21 @@ class BackupConcurrencyTest {
         CountDownLatch allowFirstToFinish = new CountDownLatch(1);
 
         // 첫 호출이 변경 여부를 판단하는 동안 두 번째 호출을 겹치게 한다.
-        when(skipService.skipIfNotRequired(any(), any()))
-                .thenAnswer(invocation -> {
+        given(skipService.skipIfNotRequired(any(), any()))
+                .willAnswer(invocation -> {
                     firstStarted.countDown();
                     if (!allowFirstToFinish.await(5, TimeUnit.SECONDS)) {
                         throw new AssertionError("첫 백업 종료 신호를 받지 못했습니다.");
                     }
                     throw new IllegalStateException("변경 확인 실패");
                 })
-                .thenReturn(Optional.of(10L));
+                .willReturn(Optional.of(10L));
 
         Instant startedAt = Instant.parse("2026-12-10T01:00:00Z");
-        when(repository.findById(10L)).thenReturn(Optional.of(
+        given(repository.findById(10L)).willReturn(Optional.of(
                 Backup.createSkipped(overlappingWorker, startedAt, startedAt.plusSeconds(1))));
 
+        // when & then
         try (var executor = Executors.newSingleThreadExecutor()) {
             var first = executor.submit(() -> service.runBackup(activeWorker));
             try {

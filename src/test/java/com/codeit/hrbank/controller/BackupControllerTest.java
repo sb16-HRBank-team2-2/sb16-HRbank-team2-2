@@ -18,6 +18,7 @@ import com.codeit.hrbank.service.BackupService;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -41,9 +42,12 @@ class BackupControllerTest {
     }
 
     @Test
+    @DisplayName("백업이 완료되면 200과 백업 정보를 응답하고 X-Forwarded-For의 첫 IP를 서비스에 전달한다")
     void returnsCompletedBackupAndPassesExtractedIp() throws Exception {
+        // given
         given(backupService.runBackup(CLIENT_IP)).willReturn(backup(BackupStatus.COMPLETED, 30L));
 
+        // when & then
         mockMvc.perform(post(URL).header("X-Forwarded-For", CLIENT_IP + ", 192.0.2.1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(10))
@@ -57,9 +61,12 @@ class BackupControllerTest {
     }
 
     @Test
+    @DisplayName("X-Forwarded-For 헤더가 없으면 원격 주소를 작업자 IP로 전달하고 건너뛴 백업을 응답한다")
     void returnsSkippedBackupAndUsesRemoteAddressWithoutForwardedHeader() throws Exception {
+        // given
         given(backupService.runBackup(CLIENT_IP)).willReturn(backup(BackupStatus.SKIPPED, null));
 
+        // when & then
         mockMvc.perform(post(URL).with(request -> {
                     request.setRemoteAddr(CLIENT_IP);
                     return request;
@@ -72,9 +79,12 @@ class BackupControllerTest {
     }
 
     @Test
+    @DisplayName("백업이 실패하면 500 공통 오류 응답을 반환한다")
     void returnsCommonErrorResponseForFailedBackup() throws Exception {
+        // given
         given(backupService.runBackup(CLIENT_IP)).willReturn(backup(BackupStatus.FAILED, 31L));
 
+        // when & then
         mockMvc.perform(post(URL).header("X-Forwarded-For", CLIENT_IP))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.status").value(500))
@@ -89,10 +99,13 @@ class BackupControllerTest {
 
     // 공통 서비스의 충돌 예외가 수동 API에서 409로 매핑되는지 검증한다.
     @Test
+    @DisplayName("백업이 이미 진행 중이면 409 공통 오류 응답을 반환한다")
     void returnsConflictWhenBackupIsAlreadyRunning() throws Exception {
+        // given
         given(backupService.runBackup(CLIENT_IP))
                 .willThrow(new BusinessException(ErrorCode.BACKUP_ALREADY_IN_PROGRESS));
 
+        // when & then
         mockMvc.perform(post(URL).header("X-Forwarded-For", CLIENT_IP))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409))

@@ -2,9 +2,9 @@ package com.codeit.hrbank.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 
 import com.codeit.hrbank.dto.response.BackupDto;
 import com.codeit.hrbank.entity.StoredFile;
@@ -20,6 +20,7 @@ import com.codeit.hrbank.storage.FileStorage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -59,11 +60,15 @@ class BackupServiceTest {
     }
 
     @Test
+    @DisplayName("백업이 필요 없으면 CSV를 만들지 않고 종료 시각이 기록된 SKIPPED 이력을 저장한다")
     void skipsWithoutGeneratingCsv() {
-        when(backupRequirementService.isBackupRequired()).thenReturn(false);
+        // given
+        given(backupRequirementService.isBackupRequired()).willReturn(false);
 
+        // when
         BackupDto result = backupService.runBackup("system");
 
+        // then
         assertThat(result.status()).isEqualTo(BackupStatus.SKIPPED);
         assertThat(result.endedAt()).isNotNull();
         assertThat(result.fileId()).isNull();
@@ -73,22 +78,26 @@ class BackupServiceTest {
     }
 
     @Test
+    @DisplayName("CSV 생성 전에 진행 이력을 커밋하고 호출자 트랜잭션이 롤백돼도 완료 이력과 CSV 파일이 남는다")
     void commitsProgressBeforeCsvAndCompletionSurvivesCallerRollback() throws IOException {
-        when(backupRequirementService.isBackupRequired()).thenReturn(true);
-        when(backupCsvStorageService.saveEmployeeCsv(anyString()))
-                .thenAnswer(invocation -> {
+        // given
+        given(backupRequirementService.isBackupRequired()).willReturn(true);
+        given(backupCsvStorageService.saveEmployeeCsv(anyString()))
+                .willAnswer(invocation -> {
                     // CSV 작업 시점에 별도 조회로 진행 이력이 보이는지 확인한다.
                     assertThat(backupRepository.findFirstByStatusOrderByStartedAtDescIdDesc(
                             BackupStatus.IN_PROGRESS)).isPresent();
                     return saveFile(StoredFile.Purpose.BACKUP_CSV);
                 });
 
+        // when
         BackupDto result = new TransactionTemplate(transactionManager).execute(transaction -> {
             BackupDto completed = backupService.runBackup("system");
             transaction.setRollbackOnly();
             return completed;
         });
 
+        // then
         assertThat(result.status()).isEqualTo(BackupStatus.COMPLETED);
         assertThat(backupRepository.findById(result.id()).orElseThrow().getStatus())
                 .isEqualTo(BackupStatus.COMPLETED);
@@ -97,26 +106,34 @@ class BackupServiceTest {
     }
 
     @Test
+    @DisplayName("CSV 생성 중 예외가 발생하면 실패 로그 파일과 함께 FAILED 이력을 기록한다")
     void recordsFailedHistoryWhenCsvGenerationThrows() throws IOException {
-        when(backupRequirementService.isBackupRequired()).thenReturn(true);
-        when(backupCsvStorageService.saveEmployeeCsv(anyString()))
-                .thenThrow(new IOException("CSV 쓰기 실패"));
+        // given
+        given(backupRequirementService.isBackupRequired()).willReturn(true);
+        given(backupCsvStorageService.saveEmployeeCsv(anyString()))
+                .willThrow(new IOException("CSV 쓰기 실패"));
 
+        // when
         BackupDto result = backupService.runBackup("system");
 
+        // then
         assertFailedHistoryWithLog(result);
     }
 
     @Test
+    @DisplayName("완료 처리가 롤백되면 FAILED 이력을 기록하고 연결되지 않은 파일과 저장소 파일을 삭제한다")
     void deletesUnlinkedFileWhenCompletionRollsBack() throws IOException {
-        when(backupRequirementService.isBackupRequired()).thenReturn(true);
+        // given
+        given(backupRequirementService.isBackupRequired()).willReturn(true);
         // 잘못된 파일 유형을 반환해 완료 트랜잭션을 실제로 롤백시킨다.
         Long unlinkedFileId = saveFile(StoredFile.Purpose.BACKUP_LOG);
         String storagePath = storedFileRepository.findById(unlinkedFileId).orElseThrow().getStoragePath();
-        when(backupCsvStorageService.saveEmployeeCsv(anyString())).thenReturn(unlinkedFileId);
+        given(backupCsvStorageService.saveEmployeeCsv(anyString())).willReturn(unlinkedFileId);
 
+        // when
         BackupDto result = backupService.runBackup("system");
 
+        // then
         assertFailedHistoryWithLog(result);
         assertThat(result.fileId()).isNotEqualTo(unlinkedFileId);
         assertThat(storedFileRepository.findById(unlinkedFileId)).isEmpty();

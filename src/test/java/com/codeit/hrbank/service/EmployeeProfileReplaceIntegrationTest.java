@@ -20,6 +20,7 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -67,15 +68,19 @@ class EmployeeProfileReplaceIntegrationTest {
     }
 
     @Test
-    void 새_프로필을_보내면_교체되고_예전_파일은_커밋_후_삭제된다() throws IOException {
+    @DisplayName("새 프로필을 보내면 교체되고 예전 파일은 커밋 후 삭제된다")
+    void replacesProfileAndDeletesOldFileAfterCommit() throws IOException {
+        // given
         byte[] oldBytes = bytes("profile-A-replace");
         byte[] newBytes = bytes("profile-B-replace");
         EmployeeDto created = createEmployee("replace", oldBytes);
         Long oldFileId = created.profileImageId();
 
+        // when
         EmployeeDto updated = employeeService.update(
                 created.id(), positionOnly("교체 직함"), image("b.png", newBytes), IP);
 
+        // then
         assertThat(updated.profileImageId()).isNotNull().isNotEqualTo(oldFileId);
         assertThatCode(() -> storedFileService.download(updated.profileImageId()))
                 .doesNotThrowAnyException();
@@ -86,28 +91,35 @@ class EmployeeProfileReplaceIntegrationTest {
     }
 
     @Test
-    void 프로필을_보내지_않거나_빈_파일이면_기존_프로필을_유지한다() throws IOException {
+    @DisplayName("프로필을 보내지 않거나 빈 파일이면 기존 프로필을 유지한다")
+    void keepsProfileWhenProfileMissingOrEmpty() throws IOException {
+        // given
         byte[] oldBytes = bytes("profile-A-keep");
         EmployeeDto created = createEmployee("keep", oldBytes);
         Long oldFileId = created.profileImageId();
 
+        // when
         EmployeeDto withoutProfile = employeeService.update(
                 created.id(), positionOnly("직함1"), null, IP);
         EmployeeDto withEmptyProfile = employeeService.update(
                 created.id(), positionOnly("직함2"), image("empty.png", new byte[0]), IP);
 
+        // then
         assertThat(withoutProfile.profileImageId()).isEqualTo(oldFileId);
         assertThat(withEmptyProfile.profileImageId()).isEqualTo(oldFileId);
         assertThat(storageContains(oldBytes)).isTrue();
     }
 
     @Test
-    void 교체_중_트랜잭션이_롤백되면_기존_프로필이_유지되고_새_파일은_정리된다() throws IOException {
+    @DisplayName("교체 중 트랜잭션이 롤백되면 기존 프로필이 유지되고 새 파일은 정리된다")
+    void keepsOldProfileAndCleansNewFileOnRollback() throws IOException {
+        // given
         byte[] oldBytes = bytes("profile-A-rollback");
         byte[] newBytes = bytes("profile-B-rollback");
         EmployeeDto created = createEmployee("rollback", oldBytes);
         Long oldFileId = created.profileImageId();
 
+        // when & then
         assertThatThrownBy(() -> new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
             employeeService.update(created.id(), positionOnly("롤백 직함"), image("b.png", newBytes), IP);
             throw new IllegalStateException("교체 후 롤백 유도");
@@ -122,14 +134,18 @@ class EmployeeProfileReplaceIntegrationTest {
     }
 
     @Test
-    void 프로필만_교체해도_변경_이력과_메모_IP가_남는다() {
+    @DisplayName("프로필만 교체해도 변경 이력과 메모, IP가 남는다")
+    void recordsChangeLogWhenOnlyProfileReplaced() {
+        // given
         EmployeeDto created = createEmployee("history", bytes("profile-A-history"));
         Long oldFileId = created.profileImageId();
 
+        // when
         EmployeeDto updated = employeeService.update(created.id(),
                 new EmployeeUpdateRequest(null, null, null, null, null, null, "사진 교체"),
                 image("b.png", bytes("profile-B-history")), IP);
 
+        // then
         Long latestLogId = changeLogRepository.findAll(Sort.by(Sort.Direction.DESC, "id"))
                 .get(0).getId();
         var detail = changeLogService.findDetail(latestLogId);

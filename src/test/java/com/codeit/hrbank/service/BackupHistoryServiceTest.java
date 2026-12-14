@@ -53,8 +53,10 @@ class BackupHistoryServiceTest {
     // 테스트 기본 트랜잭션을 끄고 바깥 트랜잭션의 시작과 종료를 직접 제어한다.
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void commitsInProgressHistoryIndependently() {
+        // given
         Instant startedAt = Instant.parse("2026-12-09T03:00:00Z");
 
+        // when
         // 호출자의 작업을 롤백해도 백업 이력이 별도로 커밋됐는지 확인한다.
         Long backupId =
                 transactionTemplate.execute(
@@ -64,6 +66,7 @@ class BackupHistoryServiceTest {
                             return id;
                         });
 
+        // then
         assertThat(backupId).isNotNull();
 
         try {
@@ -86,11 +89,14 @@ class BackupHistoryServiceTest {
     @Test
     @DisplayName("생략된 백업 이력을 저장하고 반환된 ID로 조회할 수 있다")
     void savesSkippedBackupHistory() {
+        // given
         Instant startedAt = Instant.parse("2026-12-09T03:00:00Z");
         Instant endedAt = startedAt.plusSeconds(1);
 
+        // when
         Long backupId = backupHistoryService.createSkipped("system", startedAt, endedAt);
 
+        // then
         // 반환된 ID로 다시 조회해 저장된 값과 결과 파일이 없는 상태를 확인한다.
         assertThat(backupId).isNotNull();
         assertThat(backupRepository.findById(backupId))
@@ -109,6 +115,7 @@ class BackupHistoryServiceTest {
     @DisplayName("바깥 트랜잭션 없이 백업을 완료해도 CSV와 종료 시각이 저장된다")
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void completesExistingBackupWithStoredCsv() {
+        // given
         Instant startedAt = Instant.parse("2026-12-09T03:00:00Z");
         Instant endedAt = startedAt.plusSeconds(1);
 
@@ -121,6 +128,8 @@ class BackupHistoryServiceTest {
 
         Long backupId = fixture.backupId();
         Long fileId = fixture.fileId();
+
+        // when & then
         try {
             BackupDto result = backupHistoryService.completeBackup(backupId, fileId, endedAt);
             assertThat(result).isEqualTo(new BackupDto(
@@ -147,11 +156,13 @@ class BackupHistoryServiceTest {
     @Test
     @DisplayName("이미 생략된 백업 이력은 완료 상태로 변경할 수 없다")
     void rejectsCompletingSkippedBackup() {
+        // given
         Instant startedAt = Instant.parse("2026-12-09T03:00:00Z");
         Instant endedAt = startedAt.plusSeconds(1);
         Long backupId = backupHistoryService.createSkipped("system", startedAt, endedAt);
         Long fileId = persistCsv().getId();
 
+        // when & then
         assertThatThrownBy(() -> backupHistoryService.completeBackup(backupId, fileId, endedAt))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -160,6 +171,7 @@ class BackupHistoryServiceTest {
     @DisplayName("동시 완료 요청이 같은 백업의 최초 CSV 연결을 덮어쓰지 못한다")
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void protectsFirstCsvWhenCompletionRequestsOverlap() throws Exception {
+        // given
         Instant startedAt = Instant.parse("2026-12-09T03:00:00Z");
         Instant endedAt = startedAt.plusSeconds(1);
         ConcurrentCompletionFixture fixture = transactionTemplate.execute(transaction -> {
@@ -174,6 +186,7 @@ class BackupHistoryServiceTest {
         CountDownLatch firstCompletionReached = new CountDownLatch(1);
         CountDownLatch allowFirstCommit = new CountDownLatch(1);
 
+        // when & then
         try (var executor = Executors.newSingleThreadExecutor()) {
             var first = executor.submit(() -> transactionTemplate.execute(transaction -> {
                 BackupDto result =
@@ -221,6 +234,7 @@ class BackupHistoryServiceTest {
     @DisplayName("바깥 트랜잭션이 롤백돼도 실패 이력과 로그 파일 연결이 유지된다")
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void commitsFailedHistoryWithLogIndependently() {
+        // given
         Instant startedAt = Instant.parse("2026-12-09T03:00:00Z");
         Instant endedAt = startedAt.plusSeconds(5);
         CompletionFixture fixture = transactionTemplate.execute(transaction -> {
@@ -233,11 +247,13 @@ class BackupHistoryServiceTest {
         });
 
         try {
+            // when
             transactionTemplate.executeWithoutResult(transaction -> {
                 backupHistoryService.failBackup(fixture.backupId(), fixture.fileId(), endedAt);
                 transaction.setRollbackOnly();
             });
 
+            // then
             // 새 트랜잭션에서 실패 결과가 실제로 저장됐는지 확인한다.
             transactionTemplate.executeWithoutResult(transaction -> {
                 Backup saved = entityManager.find(Backup.class, fixture.backupId());
@@ -284,13 +300,16 @@ class BackupHistoryServiceTest {
     @DisplayName("로그 파일 없이도 실패 상태와 종료 시각을 저장한다")
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void savesFailedHistoryWithoutLogFile() {
+        // given
         Instant startedAt = Instant.parse("2026-12-09T03:00:00Z");
         Instant endedAt = startedAt.plusSeconds(5);
         Long backupId = backupHistoryService.createInProgress("system", startedAt);
 
         try {
+            // when
             backupHistoryService.failBackup(backupId, null, endedAt);
 
+            // then
             // 서비스 호출이 끝난 뒤 새 트랜잭션에서 커밋된 값을 조회한다.
             transactionTemplate.executeWithoutResult(transaction -> {
                 Backup saved = entityManager.find(Backup.class, backupId);
@@ -308,6 +327,7 @@ class BackupHistoryServiceTest {
     @DisplayName("이미 완료된 백업의 상태와 CSV 연결은 실패 처리로 변경되지 않는다")
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void preservesCompletedHistoryWhenFailureIsRequested() {
+        // given
         Instant startedAt = Instant.parse("2026-12-09T03:00:00Z");
         Instant completedAt = startedAt.plusSeconds(5);
 
@@ -321,6 +341,7 @@ class BackupHistoryServiceTest {
         Long backupId = fixture.backupId();
         Long fileId = fixture.fileId();
 
+        // when & then
         try {
             backupHistoryService.completeBackup(backupId, fileId, completedAt);
 
