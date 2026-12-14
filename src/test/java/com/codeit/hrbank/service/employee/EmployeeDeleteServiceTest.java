@@ -6,12 +6,12 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 
 import com.codeit.hrbank.entity.Department;
 import com.codeit.hrbank.entity.Employee;
@@ -61,14 +61,17 @@ class EmployeeDeleteServiceTest {
     @Test
     @DisplayName("삭제 전 스냅샷으로 DELETED 이력을 남기고, 직원을 지운 뒤 프로필 파일을 지운다")
     void deleteWithProfile() {
+        // given
         StoredFile profile = new StoredFile("profile.png", "image/png", 10L,
                 UUID.randomUUID().toString(), StoredFile.Purpose.PROFILE_IMAGE);
         ReflectionTestUtils.setField(profile, "id", 10L);
         Employee employee = employee(profile);
-        when(employeeRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(employee));
+        given(employeeRepository.findByIdForUpdate(1L)).willReturn(Optional.of(employee));
 
+        // when
         service.delete(1L, "10.0.0.1");
 
+        // then
         ArgumentCaptor<Snapshot> before = ArgumentCaptor.forClass(Snapshot.class);
         InOrder inOrder = inOrder(changeLogService, employeeRepository, storedFileService);
         inOrder.verify(changeLogService).record(eq(ChangeLogType.DELETED), before.capture(),
@@ -83,11 +86,14 @@ class EmployeeDeleteServiceTest {
     @Test
     @DisplayName("프로필이 없는 직원은 파일 삭제를 호출하지 않는다")
     void deleteWithoutProfile() {
+        // given
         Employee employee = employee(null);
-        when(employeeRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(employee));
+        given(employeeRepository.findByIdForUpdate(1L)).willReturn(Optional.of(employee));
 
+        // when
         service.delete(1L, "10.0.0.1");
 
+        // then
         verify(employeeRepository).delete(employee);
         verify(storedFileService, never()).delete(anyLong());
     }
@@ -95,8 +101,10 @@ class EmployeeDeleteServiceTest {
     @Test
     @DisplayName("없는 직원이면 예외를 던지고 이력, 삭제, 파일 정리를 하지 않는다")
     void deleteNotFound() {
-        when(employeeRepository.findByIdForUpdate(99L)).thenReturn(Optional.empty());
+        // given
+        given(employeeRepository.findByIdForUpdate(99L)).willReturn(Optional.empty());
 
+        // when & then
         assertThatThrownBy(() -> service.delete(99L, "10.0.0.1"))
                 .isInstanceOf(BusinessException.class);
 

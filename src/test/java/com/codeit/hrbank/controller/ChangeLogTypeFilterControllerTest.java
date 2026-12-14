@@ -38,6 +38,7 @@ class ChangeLogTypeFilterControllerTest {
     @Test
     @DisplayName("type=ALL이면 200으로 응답하고 유형 조건 없이 검색한다")
     void allTypeSearchesWithoutTypeCondition() throws Exception {
+        // when & then
         mockMvc.perform(get("/api/change-logs").param("type", "ALL"))
                 .andExpect(status().isOk());
 
@@ -47,6 +48,7 @@ class ChangeLogTypeFilterControllerTest {
     @Test
     @DisplayName("type=UPDATED이면 해당 유형으로 검색한다")
     void specificTypeIsKept() throws Exception {
+        // when & then
         mockMvc.perform(get("/api/change-logs").param("type", "UPDATED"))
                 .andExpect(status().isOk());
 
@@ -56,6 +58,7 @@ class ChangeLogTypeFilterControllerTest {
     @Test
     @DisplayName("알 수 없는 type이면 400으로 응답하고 검색하지 않는다")
     void unknownTypeIsBadRequest() throws Exception {
+        // when & then
         mockMvc.perform(get("/api/change-logs").param("type", "FOO"))
                 .andExpect(status().isBadRequest());
 

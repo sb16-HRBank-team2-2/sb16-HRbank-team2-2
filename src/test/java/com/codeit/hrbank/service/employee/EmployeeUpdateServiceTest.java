@@ -17,18 +17,19 @@ import com.codeit.hrbank.service.basic.BasicEmployeeService;
 import com.codeit.hrbank.util.EmployeeDiffCalculator.Snapshot;
 import java.time.LocalDate;
 import java.util.Optional;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 class EmployeeUpdateServiceTest {
 
@@ -49,7 +50,7 @@ class EmployeeUpdateServiceTest {
 
     private Department department(String name) {
         Department department = mock(Department.class);
-        when(department.getName()).thenReturn(name);
+        given(department.getName()).willReturn(name);
         return department;
     }
 
@@ -57,7 +58,7 @@ class EmployeeUpdateServiceTest {
         Department department = department("개발팀");
         Employee employee = new Employee("김철수", "kim@hrbank.com", "EMP-260001", department, "사원",
                 LocalDate.of(2026, 3, 2), null);
-        when(employeeRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(employee));
+        given(employeeRepository.findByIdForUpdate(1L)).willReturn(Optional.of(employee));
         return employee;
     }
 
@@ -75,11 +76,15 @@ class EmployeeUpdateServiceTest {
     }
 
     @Test
-    void 직함_수정_시_변경되고_수정_전후로_이력을_기록한다() {
+    @DisplayName("직함을 수정하면 변경되고 수정 전후로 이력을 기록한다")
+    void updatePositionAndRecordChangeLog() {
+        // given
         Employee employee = givenEmployee();
 
+        // when
         basicEmployeeService.update(1L, request(null, null, "대리", null, "승진"), null, IP);
 
+        // then
         assertEquals("대리", employee.getPosition());
         Snapshot[] snapshots = recordedSnapshots();
         assertEquals("사원", snapshots[0].position());
@@ -88,11 +93,15 @@ class EmployeeUpdateServiceTest {
     }
 
     @Test
-    void 값이_없는_항목은_기존_값을_유지한다() {
+    @DisplayName("값이 없는 항목은 기존 값을 유지한다")
+    void keepsExistingValuesForMissingFields() {
+        // given
         Employee employee = givenEmployee();
 
+        // when
         basicEmployeeService.update(1L, request(null, null, null, null, null), null, IP);
 
+        // then
         assertEquals("김철수", employee.getName());
         assertEquals("kim@hrbank.com", employee.getEmail());
         assertEquals("사원", employee.getPosition());
@@ -101,10 +110,13 @@ class EmployeeUpdateServiceTest {
     }
 
     @Test
-    void 다른_직원이_쓰는_이메일로_바꾸면_예외가_발생하고_이력을_남기지_않는다() {
+    @DisplayName("다른 직원이 쓰는 이메일로 바꾸면 DUPLICATE_EMAIL 예외가 발생하고 이력을 남기지 않는다")
+    void updateWithEmailOfAnotherEmployee() {
+        // given
         givenEmployee();
-        when(employeeRepository.existsByEmail("lee@hrbank.com")).thenReturn(true);
+        given(employeeRepository.existsByEmail("lee@hrbank.com")).willReturn(true);
 
+        // when & then
         BusinessException ex = assertThrows(BusinessException.class, () ->
                 basicEmployeeService.update(1L, request("lee@hrbank.com", null, null, null, null), null, IP));
 
@@ -113,18 +125,25 @@ class EmployeeUpdateServiceTest {
     }
 
     @Test
-    void 자기_이메일을_그대로_보내면_중복_검사를_하지_않는다() {
+    @DisplayName("자기 이메일을 그대로 보내면 중복 검사를 하지 않는다")
+    void skipsDuplicateCheckForOwnEmail() {
+        // given
         givenEmployee();
 
+        // when
         basicEmployeeService.update(1L, request("kim@hrbank.com", null, null, null, null), null, IP);
 
+        // then
         verify(employeeRepository, never()).existsByEmail(anyString());
     }
 
     @Test
-    void 없는_직원을_수정하면_EMPLOYEE_NOT_FOUND_예외가_발생한다() {
-        when(employeeRepository.findByIdForUpdate(99L)).thenReturn(Optional.empty());
+    @DisplayName("없는 직원을 수정하면 EMPLOYEE_NOT_FOUND 예외가 발생한다")
+    void updateWithMissingEmployee() {
+        // given
+        given(employeeRepository.findByIdForUpdate(99L)).willReturn(Optional.empty());
 
+        // when & then
         BusinessException ex = assertThrows(BusinessException.class, () ->
                 basicEmployeeService.update(99L, request(null, null, "대리", null, null), null, IP));
 
@@ -132,12 +151,15 @@ class EmployeeUpdateServiceTest {
     }
 
     @Test
-    void 부서를_바꾸면_새_부서로_변경되고_없는_부서면_예외가_발생한다() {
+    @DisplayName("부서를 바꾸면 새 부서로 변경되고 없는 부서면 DEPARTMENT_NOT_FOUND 예외가 발생한다")
+    void updateDepartment() {
+        // given
         givenEmployee();
         Department planning = department("기획팀");
-        when(departmentRepository.findById(2L)).thenReturn(Optional.of(planning));
-        when(departmentRepository.findById(99L)).thenReturn(Optional.empty());
+        given(departmentRepository.findById(2L)).willReturn(Optional.of(planning));
+        given(departmentRepository.findById(99L)).willReturn(Optional.empty());
 
+        // when & then
         basicEmployeeService.update(1L, request(null, 2L, null, null, null), null, IP);
         assertEquals("기획팀", recordedSnapshots()[1].department());
 
@@ -147,21 +169,28 @@ class EmployeeUpdateServiceTest {
     }
 
     @Test
-    void 퇴사로_바꾸면_퇴사일이_기록된다() {
+    @DisplayName("퇴사로 바꾸면 퇴사일을 기록한다")
+    void recordsResignedDateWhenResigned() {
+        // given
         Employee employee = givenEmployee();
 
+        // when
         basicEmployeeService.update(1L, request(null, null, null, EmployeeStatus.RESIGNED, null), null, IP);
 
+        // then
         assertEquals(EmployeeStatus.RESIGNED, employee.getStatus());
         assertEquals(LocalDate.now(), employee.getResignedAt());
     }
 
     @Test
-    void 퇴사한_직원을_다른_상태로_바꾸면_INVALID_EMPLOYEE_STATUS_예외가_발생하고_퇴사일은_유지된다() {
+    @DisplayName("퇴사한 직원을 다른 상태로 바꾸면 INVALID_EMPLOYEE_STATUS 예외가 발생하고 퇴사일은 유지된다")
+    void updateResignedEmployeeToOtherStatus() {
+        // given
         Employee employee = givenEmployee();
         basicEmployeeService.update(1L, request(null, null, null, EmployeeStatus.RESIGNED, null), null, IP);
         LocalDate resignedAt = employee.getResignedAt();
 
+        // when & then
         BusinessException ex = assertThrows(BusinessException.class, () ->
                 basicEmployeeService.update(1L, request(null, null, null, EmployeeStatus.ACTIVE, null), null, IP));
 

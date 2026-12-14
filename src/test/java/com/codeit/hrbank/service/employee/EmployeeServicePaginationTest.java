@@ -1,8 +1,8 @@
 package com.codeit.hrbank.service.employee;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 import com.codeit.hrbank.dto.request.EmployeePageRequest;
 import com.codeit.hrbank.dto.request.EmployeeSearchRequest;
@@ -19,6 +19,7 @@ import com.codeit.hrbank.service.basic.BasicEmployeeService;
 import com.codeit.hrbank.service.basic.BasicStoredFileService;
 import java.time.LocalDate;
 import java.util.List;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class EmployeeServicePaginationTest {
@@ -36,7 +37,9 @@ class EmployeeServicePaginationTest {
     );
 
     @Test
-    void 추가로_조회한_직원을_제외하고_응답의_마지막_직원으로_커서를_만든다() {
+    @DisplayName("추가로 조회한 직원을 제외하고 응답의 마지막 직원으로 커서를 만든다")
+    void excludesExtraEmployeeAndBuildsCursorFromLastEmployee() {
+        // given
         EmployeeSearchRequest searchRequest = new EmployeeSearchRequest(
                 null, null, null, null, null, null, null
         );
@@ -57,16 +60,18 @@ class EmployeeServicePaginationTest {
                 1L, "개발팀", "개발자", hireDate, EmployeeStatus.ACTIVE, null
         );
 
-        when(employeeRepository.searchPage(searchRequest, pageRequest))
-                .thenReturn(List.of(first, second, extra));
-        when(employeeRepository.countBySearchConditions(searchRequest)).thenReturn(3L);
-        when(employeeMapper.toDto(first)).thenReturn(firstDto);
-        when(employeeMapper.toDto(second)).thenReturn(secondDto);
-        when(second.getName()).thenReturn("박지수");
-        when(second.getId()).thenReturn(20L);
+        given(employeeRepository.searchPage(searchRequest, pageRequest))
+                .willReturn(List.of(first, second, extra));
+        given(employeeRepository.countBySearchConditions(searchRequest)).willReturn(3L);
+        given(employeeMapper.toDto(first)).willReturn(firstDto);
+        given(employeeMapper.toDto(second)).willReturn(secondDto);
+        given(second.getName()).willReturn("박지수");
+        given(second.getId()).willReturn(20L);
 
+        // when
         CursorPageResponse<EmployeeDto> response = employeeService.search(searchRequest, pageRequest);
 
+        // then
         assertThat(response.content()).containsExactly(firstDto, secondDto);
         assertThat(response.size()).isEqualTo(2);
         assertThat(response.totalElements()).isEqualTo(3L);
@@ -76,7 +81,9 @@ class EmployeeServicePaginationTest {
     }
 
     @Test
-    void 마지막_페이지에서는_다음_커서를_반환하지_않는다() {
+    @DisplayName("마지막 페이지에서는 다음 커서를 반환하지 않는다")
+    void returnsNoNextCursorOnLastPage() {
+        // given
         EmployeeSearchRequest searchRequest = new EmployeeSearchRequest(
                 null, null, null, null, null, null, null
         );
@@ -90,13 +97,15 @@ class EmployeeServicePaginationTest {
                 EmployeeStatus.ACTIVE, null
         );
 
-        when(employeeRepository.searchPage(searchRequest, pageRequest))
-                .thenReturn(List.of(last));
-        when(employeeRepository.countBySearchConditions(searchRequest)).thenReturn(2L);
-        when(employeeMapper.toDto(last)).thenReturn(lastDto);
+        given(employeeRepository.searchPage(searchRequest, pageRequest))
+                .willReturn(List.of(last));
+        given(employeeRepository.countBySearchConditions(searchRequest)).willReturn(2L);
+        given(employeeMapper.toDto(last)).willReturn(lastDto);
 
+        // when
         CursorPageResponse<EmployeeDto> response = employeeService.search(searchRequest, pageRequest);
 
+        // then
         assertThat(response.content()).containsExactly(lastDto);
         assertThat(response.size()).isEqualTo(1);
         assertThat(response.totalElements()).isEqualTo(2L);

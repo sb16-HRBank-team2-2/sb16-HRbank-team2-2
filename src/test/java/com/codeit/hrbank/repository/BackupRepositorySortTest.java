@@ -8,6 +8,7 @@ import com.codeit.hrbank.repository.BackupRepositoryCustom.SortField;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -37,14 +38,18 @@ class BackupRepositorySortTest {
     }
 
     @Test
+    @DisplayName("정렬 조건이 없으면 시작 시각 내림차순으로 정렬하고 동률은 id 내림차순으로 정렬한다")
     void defaultsToStartedAtDescendingAndBreaksTiesByIdDescending() {
+        // when & then
         assertThat(backupRepository.searchByCondition(null, null, null, null))
                 .extracting(Backup::getId)
                 .containsExactly(inProgressId, earlierEndId, firstId);
     }
 
     @Test
+    @DisplayName("시작 시각 오름차순으로 정렬하면 동률은 id 오름차순으로 정렬한다")
     void sortsStartedAtAndTiedIdsAscending() {
+        // when & then
         assertThat(backupRepository.searchByCondition(
                 null, null, null, null, SortField.STARTED_AT, SortDirection.ASC))
                 .extracting(Backup::getId)
@@ -52,7 +57,9 @@ class BackupRepositorySortTest {
     }
 
     @Test
+    @DisplayName("종료 시각으로 정렬하면 방향과 관계없이 종료 시각이 없는 이력을 마지막에 둔다")
     void keepsNullEndedAtLastInBothDirections() {
+        // when & then
         assertThat(backupRepository.searchByCondition(
                 null, null, null, null, SortField.ENDED_AT, SortDirection.ASC))
                 .extracting(Backup::getId)
@@ -65,7 +72,9 @@ class BackupRepositorySortTest {
     }
 
     @Test
+    @DisplayName("상태로 정렬하면 같은 상태의 이력은 정렬 방향에 따라 id 순으로 정렬한다")
     void sortsByStatusAndBreaksTiesById() {
+        // when & then
         assertThat(backupRepository.searchByCondition(
                 null, null, null, null, SortField.STATUS, SortDirection.ASC))
                 .extracting(Backup::getId)
@@ -78,7 +87,9 @@ class BackupRepositorySortTest {
     }
 
     @Test
+    @DisplayName("검색 조건으로 걸러낸 결과에도 정렬을 적용한다")
     void appliesSortingToFilteredResults() {
+        // when & then
         assertThat(backupRepository.searchByCondition(
                 "system", null, null, null, SortField.ENDED_AT, SortDirection.ASC))
                 .extracting(Backup::getId)

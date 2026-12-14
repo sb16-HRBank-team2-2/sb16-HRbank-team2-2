@@ -16,17 +16,18 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.Optional;
 import org.hibernate.exception.ConstraintViolationException;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.any;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 class EmployeeUpdateEmailConflictTest {
 
@@ -46,10 +47,10 @@ class EmployeeUpdateEmailConflictTest {
 
     private void givenEmployee() {
         Department department = mock(Department.class);
-        when(department.getName()).thenReturn("개발팀");
+        given(department.getName()).willReturn("개발팀");
         Employee employee = new Employee("김철수", "kim@hrbank.com", "EMP-260001", department, "사원",
                 LocalDate.of(2026, 3, 2), null);
-        when(employeeRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(employee));
+        given(employeeRepository.findByIdForUpdate(1L)).willReturn(Optional.of(employee));
     }
 
     private EmployeeUpdateRequest emailChange(String email) {
@@ -63,10 +64,13 @@ class EmployeeUpdateEmailConflictTest {
     }
 
     @Test
-    void 동시에_같은_이메일로_바꿔_고유_제약을_위반하면_DUPLICATE_EMAIL로_변환하고_이력을_남기지_않는다() {
+    @DisplayName("동시에 같은 이메일로 바꿔 고유 제약을 위반하면 DUPLICATE_EMAIL로 변환하고 이력을 남기지 않는다")
+    void updateWithConcurrentDuplicateEmail() {
+        // given
         givenEmployee();
-        doThrow(violation("employee_email_key")).when(employeeRepository).flush();
+        willThrow(violation("employee_email_key")).given(employeeRepository).flush();
 
+        // when & then
         BusinessException ex = assertThrows(BusinessException.class, () ->
                 basicEmployeeService.update(1L, emailChange("lee@hrbank.com"), null, IP));
 
@@ -75,10 +79,13 @@ class EmployeeUpdateEmailConflictTest {
     }
 
     @Test
-    void 이메일이_아닌_무결성_오류는_그대로_전달한다() {
+    @DisplayName("이메일이 아닌 무결성 오류는 그대로 전달한다")
+    void rethrowsNonEmailIntegrityViolation() {
+        // given
         givenEmployee();
-        doThrow(violation("fk_employee_department")).when(employeeRepository).flush();
+        willThrow(violation("fk_employee_department")).given(employeeRepository).flush();
 
+        // when & then
         assertThrows(DataIntegrityViolationException.class, () ->
                 basicEmployeeService.update(1L, emailChange("lee@hrbank.com"), null, IP));
         verify(changeLogService, never()).record(any(), any(), any(), any(), any());

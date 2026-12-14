@@ -47,18 +47,21 @@ class EmployeeNumberPartialMatchTest {
     @Test
     @DisplayName("사번 전체를 입력하면 해당 직원만 조회된다")
     void fullEmployeeNumber() {
+        // when & then
         assertSearchResult("EMP-260002", "EMP-260002");
     }
 
     @Test
     @DisplayName("사번 일부만 입력해도 해당 직원이 조회된다")
     void partialEmployeeNumber() {
+        // when & then
         assertSearchResult("260002", "EMP-260002");
     }
 
     @Test
     @DisplayName("사번 접두어로 검색하면 일치하는 직원이 모두 조회된다")
     void prefixEmployeeNumber() {
+        // when & then
         assertSearchResult("EMP", "EMP-260001", "EMP-260002", "EMP-250010");
         assertSearchResult("EMP-26", "EMP-260001", "EMP-260002");
     }
@@ -66,12 +69,14 @@ class EmployeeNumberPartialMatchTest {
     @Test
     @DisplayName("앞뒤 공백이 있어도 사번 일부로 조회된다")
     void trimmedEmployeeNumber() {
+        // when & then
         assertSearchResult(" 260002 ", "EMP-260002");
     }
 
     @Test
     @DisplayName("일치하는 사번이 없으면 목록과 건수 모두 0이다")
     void noMatch() {
+        // when & then
         assertSearchResult("999999");
     }
 

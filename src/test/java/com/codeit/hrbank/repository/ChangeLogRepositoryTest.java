@@ -61,6 +61,7 @@ class ChangeLogRepositoryTest {
     @Test
     @DisplayName("조건이 없으면 전체 이력 개수를 센다")
     void countWithoutCondition() {
+        // when & then
         assertThat(changeLogRepository.countByCondition(
                 condition(null, null, null, null, null, null))).isEqualTo(4);
     }
@@ -68,6 +69,7 @@ class ChangeLogRepositoryTest {
     @Test
     @DisplayName("사번은 부분 일치로 검색한다")
     void employeeNumberContains() {
+        // when & then
         assertThat(changeLogRepository.countByCondition(
                 condition("EMP-00", null, null, null, null, null))).isEqualTo(3);
     }
@@ -75,6 +77,7 @@ class ChangeLogRepositoryTest {
     @Test
     @DisplayName("유형은 완전 일치로 검색한다")
     void typeEquals() {
+        // when & then
         assertThat(changeLogRepository.countByCondition(
                 condition(null, ChangeLogType.UPDATED, null, null, null, null))).isEqualTo(2);
     }
@@ -82,6 +85,7 @@ class ChangeLogRepositoryTest {
     @Test
     @DisplayName("메모는 부분 일치로 검색한다")
     void memoContains() {
+        // when & then
         assertThat(changeLogRepository.countByCondition(
                 condition(null, null, "이동", null, null, null))).isEqualTo(1);
     }
@@ -89,6 +93,7 @@ class ChangeLogRepositoryTest {
     @Test
     @DisplayName("IP 주소는 부분 일치로 검색한다")
     void ipAddressContains() {
+        // when & then
         assertThat(changeLogRepository.countByCondition(
                 condition(null, null, null, "192.168", null, null))).isEqualTo(2);
     }
@@ -96,6 +101,7 @@ class ChangeLogRepositoryTest {
     @Test
     @DisplayName("시각은 시작과 끝을 포함한 범위로 검색한다")
     void atRange() {
+        // when & then
         assertThat(changeLogRepository.countByCondition(
                 condition(null, null, null, null,
                         "2026-12-05T00:00:00Z", "2026-12-08T00:00:00Z"))).isEqualTo(2);
@@ -104,6 +110,7 @@ class ChangeLogRepositoryTest {
     @Test
     @DisplayName("조건이 여러 개면 모두 만족하는 이력만 센다")
     void multipleConditions() {
+        // when & then
         assertThat(changeLogRepository.countByCondition(
                 condition("EMP-001", ChangeLogType.UPDATED, null, null, null, null)))
                 .isEqualTo(1);
@@ -112,6 +119,7 @@ class ChangeLogRepositoryTest {
     @Test
     @DisplayName("공백만 입력된 조건은 무시한다")
     void blankConditionIgnored() {
+        // when & then
         assertThat(changeLogRepository.countByCondition(
                 condition("   ", null, null, null, null, null))).isEqualTo(4);
     }

@@ -19,6 +19,7 @@ import com.codeit.hrbank.service.EmployeeService;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.mock.web.MockMultipartFile;
@@ -42,7 +43,9 @@ class EmployeeUpdateControllerTest {
     }
 
     @Test
-    void 직함을_수정하면_서비스에_요청이_전달되고_200으로_응답한다() throws Exception {
+    @DisplayName("직함을 수정하면 서비스에 요청이 전달되고 200으로 응답한다")
+    void updatePosition() throws Exception {
+        // given
         Long employeeId = 10L;
         String ipAddress = "192.0.2.10";
 
@@ -58,6 +61,7 @@ class EmployeeUpdateControllerTest {
 
         given(employeeService.update(employeeId, request, null, ipAddress)).willReturn(response);
 
+        // when & then
         mockMvc.perform(multipart(HttpMethod.PATCH, URL, employeeId)
                         .file(employeePart("""
                                 {
@@ -77,7 +81,9 @@ class EmployeeUpdateControllerTest {
     }
 
     @Test
-    void 직함이_공백이면_400으로_응답하고_수정_서비스를_호출하지_않는다() throws Exception {
+    @DisplayName("직함이 공백이면 400으로 응답하고 수정 서비스를 호출하지 않는다")
+    void updateWithBlankPosition() throws Exception {
+        // when & then
         mockMvc.perform(multipart(HttpMethod.PATCH, URL, 10L)
                         .file(employeePart("""
                                 {

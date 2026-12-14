@@ -3,7 +3,7 @@ package com.codeit.hrbank.service.employee;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.doThrow;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -79,13 +79,16 @@ class EmployeeDeleteIntegrationTest {
     @Test
     @DisplayName("프로필 있는 직원을 삭제하면 직원과 파일 정보가 지워지고, 커밋 후 실제 파일을 지우며 DELETED 이력을 남긴다")
     void deleteEmployeeWithProfile() throws IOException {
+        // given
         String storagePath = UUID.randomUUID().toString();
         StoredFile profile = storedFileRepository.save(new StoredFile(
                 "profile.png", "image/png", 10L, storagePath, StoredFile.Purpose.PROFILE_IMAGE));
         Employee employee = saveEmployee(profile);
 
+        // when
         employeeService.delete(employee.getId(), "10.0.0.1");
 
+        // then
         assertThat(employeeRepository.findById(employee.getId())).isEmpty();
         assertThat(storedFileRepository.findById(profile.getId())).isEmpty();
         verify(fileStorage).delete(storagePath);
@@ -100,12 +103,14 @@ class EmployeeDeleteIntegrationTest {
     @Test
     @DisplayName("커밋 후 실제 파일 삭제가 실패해도 예외 없이 끝나고 직원 삭제는 유지된다")
     void fileDeleteFailureAfterCommitDoesNotFail() throws IOException {
+        // given
         StoredFile profile = storedFileRepository.save(new StoredFile(
                 "profile.png", "image/png", 10L, UUID.randomUUID().toString(),
                 StoredFile.Purpose.PROFILE_IMAGE));
         Employee employee = saveEmployee(profile);
-        doThrow(new IOException("disk error")).when(fileStorage).delete(anyString());
+        willThrow(new IOException("disk error")).given(fileStorage).delete(anyString());
 
+        // when & then
         assertThatCode(() -> employeeService.delete(employee.getId(), "10.0.0.1"))
                 .doesNotThrowAnyException();
 
@@ -116,10 +121,13 @@ class EmployeeDeleteIntegrationTest {
     @Test
     @DisplayName("프로필 없는 직원을 삭제하면 파일 삭제를 호출하지 않는다")
     void deleteEmployeeWithoutProfile() throws IOException {
+        // given
         Employee employee = saveEmployee(null);
 
+        // when
         employeeService.delete(employee.getId(), "10.0.0.1");
 
+        // then
         assertThat(employeeRepository.findById(employee.getId())).isEmpty();
         verify(fileStorage, never()).delete(anyString());
     }

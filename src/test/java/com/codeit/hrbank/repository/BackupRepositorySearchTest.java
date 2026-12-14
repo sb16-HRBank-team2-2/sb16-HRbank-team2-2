@@ -7,6 +7,7 @@ import com.codeit.hrbank.entity.type.BackupStatus;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -43,7 +44,9 @@ class BackupRepositorySearchTest {
     }
 
     @Test
+    @DisplayName("작업자는 부분 일치로 검색한다")
     void searchesByPartialWorker() {
+        // when & then
         assertThat(backupRepository.searchByCondition(".2.10", null, null, null))
                 .extracting(Backup::getId)
                 .containsExactlyInAnyOrder(
@@ -51,7 +54,9 @@ class BackupRepositorySearchTest {
     }
 
     @Test
+    @DisplayName("상태는 완전 일치로 검색하고 SKIPPED 상태도 조회한다")
     void searchesByExactStatusIncludingSkipped() {
+        // when & then
         assertThat(backupRepository.searchByCondition(null, null, null, BackupStatus.SKIPPED))
                 .extracting(Backup::getId)
                 .containsExactlyInAnyOrder(
@@ -59,7 +64,9 @@ class BackupRepositorySearchTest {
     }
 
     @Test
+    @DisplayName("시작 시각 범위의 시작 조건과 끝 조건은 각각 따로 적용되고 경계값을 포함한다")
     void appliesEachTimeBoundaryIndependently() {
+        // when & then
         assertThat(backupRepository.searchByCondition(null, FROM, null, null))
                 .extracting(Backup::getId)
                 .containsExactlyInAnyOrder(
@@ -72,14 +79,18 @@ class BackupRepositorySearchTest {
     }
 
     @Test
+    @DisplayName("모든 조건을 함께 주면 모두 만족하는 이력만 조회하고 시작 시각 양 끝 경계를 포함한다")
     void combinesAllConditionsAndIncludesBothTimeBoundaries() {
+        // when & then
         assertThat(backupRepository.searchByCondition(".2.10", FROM, TO, BackupStatus.SKIPPED))
                 .extracting(Backup::getId)
                 .containsExactlyInAnyOrder(fromBoundaryId, toBoundaryId);
     }
 
     @Test
+    @DisplayName("조건이 없으면 모든 백업 이력을 조회한다")
     void returnsAllHistoriesWithoutConditions() {
+        // when & then
         assertThat(backupRepository.searchByCondition(null, null, null, null))
                 .extracting(Backup::getId)
                 .containsExactlyInAnyOrder(
