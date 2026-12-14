@@ -4,7 +4,7 @@
 
 > 코드잇 스프린트 Spring 백엔드 16기 Part 2 · 2팀 프로젝트
 
-[서비스 체험](https://sb16-hrbank-team2-2-production-f389a2fd.up.railway.app/#/employees) · [팀 Notion](https://mango-alyssum-640.notion.site/f14d08a34d4d83d4ae0c815d943c6331?pvs=74) · [GitHub Projects](https://github.com/orgs/sb16-HRBank-team2-2/projects/2) · [Wiki](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/wiki) · [API 문서](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/wiki/API)
+[서비스 체험](https://sb16-hrbank-team2-2-production-f389a2fd.up.railway.app/#/employees) · [팀 KB](docs/KNOWLEDGE_BASE.md) · [팀 Notion](https://mango-alyssum-640.notion.site/f14d08a34d4d83d4ae0c815d943c6331?pvs=74) · [GitHub Projects](https://github.com/orgs/sb16-HRBank-team2-2/projects/2) · [Wiki](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/wiki) · [API 문서](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/wiki/API)
 
 > Railway 체험 서비스는 2026년 12월 16일 만료 예정입니다.
 
@@ -14,9 +14,9 @@
 - [👥 팀원 구성](#-팀원-구성)
 - [📌 프로젝트 소개](#-프로젝트-소개)
 - [🛠 기술 스택](#-기술-스택)
-- [👨‍💻 팀원별 구현 기능 상세](#-팀원별-구현-기능-상세)
+- [💻 팀원별 구현 기능 상세](#-팀원별-구현-기능-상세)
 - [💡 Technical Challenges](#-technical-challenges)
-- [🏗️ 설계와 협업](#-설계와-협업)
+- [🏗 설계와 협업](#-설계와-협업)
 - [📂 파일 구조](#-파일-구조)
 - [🌐 구현 홈페이지](#-구현-홈페이지)
 - [📝 프로젝트 회고록](#-프로젝트-회고록)
@@ -80,7 +80,7 @@
 | 부서 관리 | 부서를 등록·조회·수정·삭제하고 이름·설명으로 검색합니다. 소속 직원이 있으면 삭제를 제한합니다. | `/api/departments` |
 | 직원 변경 이력 | 등록·수정·삭제 이력을 조회합니다. 변경 전후 값과 요청자 IP를 확인할 수 있습니다. | `/api/change-logs` |
 | 파일 관리 | 프로필, 백업 CSV, 실패 로그를 공통 파일 서비스에 저장하고 파일 ID로 다운로드합니다. | `GET /api/files/{id}/download` |
-| 데이터 백업 | 수동·예약 백업을 실행하고, 변경이 없으면 생략합니다. 상태별 이력 검색과 최신 완료 이력 조회를 지원합니다. | `/api/backups`, `/api/backups/latest` |
+| 데이터 백업 | 수동·예약 백업을 실행합니다. 미처리 변경이 없고 최근 완료 CSV가 검사를 통과하면 생략합니다. 상태별 이력 검색과 최신 완료 이력 조회를 지원합니다. | `/api/backups`, `/api/backups/latest` |
 | 대시보드 | 조건에 맞는 직원 수, 기간 단위별 인원 추이, 부서·직함별 인원 분포를 확인합니다. | `/api/employees/count`, `/api/employees/stats/*` |
 
 ---
@@ -102,11 +102,18 @@
 <details>
 <summary>로컬 실행 및 테스트 방법</summary>
 
-Java 21과 PostgreSQL이 필요합니다. 로컬 PostgreSQL에 `hrbank` 데이터베이스를 만들고, **새 DB에 한 번** `src/main/resources/hrbank.sql`을 적용합니다. 애플리케이션은 시작할 때 기존 스키마가 엔티티 매핑과 일치하는지 검증합니다.
+Java 21과 PostgreSQL이 필요합니다. 앱은 시작할 때 DB 스키마를 검증합니다(`ddl-auto: validate`).
+
+- **신규 DB** — 빈 `hrbank` 데이터베이스를 만들고 [초기 DDL](src/main/resources/hrbank.sql)을 한 번 적용합니다.
+- **기존 DB** — 초기 DDL 실행을 건너뜁니다. #157 이전 스키마라면 앱을 시작하기 전에 [변경 추적 마이그레이션](src/main/resources/db/157-backup-processed.sql)을 검토하고 적용합니다.
 
 ```bash
+# 신규 DB에서만 실행합니다.
 psql -h localhost -U postgres -d hrbank -v ON_ERROR_STOP=1 -f src/main/resources/hrbank.sql
+```
 
+```bash
+# 신규·기존 DB 공통 실행 설정입니다.
 export DB_URL='jdbc:postgresql://localhost:5432/hrbank'
 export DB_USERNAME='postgres'
 read -rsp 'PostgreSQL password: ' DB_PASSWORD
@@ -127,7 +134,7 @@ printf '\n'
 
 ---
 
-## 👨‍💻 팀원별 구현 기능 상세
+## 💻 팀원별 구현 기능 상세
 
 ### [김지태 (@kimjita)](https://github.com/kimjita) — 부서 관리
 
@@ -175,7 +182,7 @@ printf '\n'
 
 - **백업 필요 여부 판단**
   - 직원 등록·수정·삭제 이력 및 소속 직원이 있는 부서의 이름 변경 감지
-  - 미처리 변경을 추적해 늦게 커밋된 변경을 다음 백업에 반영하고 변경이 없으면 `SKIPPED` 기록
+  - 늦게 커밋된 변경은 다음 실행에서 처리하고, 미처리 변경이 없을 때는 최근 완료 CSV를 검사해 생략 여부 결정
 
 - **백업 실행 및 상태 관리**
   - 수동 백업 API와 요청자 IP 기록, 수동·자동 백업 공통 실행 서비스 구현
@@ -185,7 +192,7 @@ printf '\n'
 - **대용량 CSV 생성 및 파일 관리 연동**
   - 직원 ID 기준 500건 단위 조회와 스트림 기반 순차 작성
   - UTF-8 BOM으로 Excel 한글 호환성 개선
-  - 실패 로그 저장과 미연결 파일 정리, 최신 CSV 유실·크기 불일치 감지 후 재생성
+  - 실패 로그 저장과 미연결 파일 정리, 최근 완료 CSV가 없거나 저장 크기가 0 이하이거나 실제 크기와 다르거나 첫 바이트를 읽지 못하면 새 백업 생성
 
 - **백업 이력 조회 API**
   - QueryDSL로 작업자·시작 시간·상태 검색 및 시작 시간·종료 시간·상태 정렬
@@ -253,7 +260,7 @@ printf '\n'
 
 ### 해결 방법
 
-`backup_processed`와 `backup_revision`으로 직원과 부서의 미처리 변경을 추적합니다. CSV 작성 전에 확인한 변경만 성공 시 처리하고, 이후 커밋된 변경은 다음 백업에서 확인합니다. PostgreSQL에서 커밋 순서를 제어해 검증했습니다. [PR #186](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/pull/186)
+`backup_processed`와 `backup_revision`으로 직원과 부서의 미처리 변경을 추적합니다. CSV 작성 전에 확인한 변경만 성공 시 처리하고, 이후 커밋된 변경은 다음 백업에서 확인합니다. PostgreSQL에서 CSV 저장 직후 완료 처리 전에 직원 변경을 커밋하고, 다음 CSV에 새 값이 담기는지 검증했습니다. [PR #186](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/pull/186)
 
 </details>
 
@@ -279,7 +286,7 @@ DB 롤백만으로 이미 쓴 파일을 지울 수 없습니다.
 
 ### 해결 방법
 
-저장 롤백 시 생성 파일을 정리하고 삭제 커밋 후 실제 파일을 지웁니다. 이력 연결에 실패한 백업 파일도 정리합니다.
+저장 롤백 시 생성 파일을 정리하고 삭제 커밋 후 실제 파일을 지웁니다. 이력 연결에 실패하면 파일 ID를 확보한 경우 미연결 파일 삭제를 시도합니다.
 
 </details>
 
@@ -311,7 +318,7 @@ DB 롤백만으로 이미 쓴 파일을 지울 수 없습니다.
 
 ---
 
-## 🏗️ 설계와 협업
+## 🏗 설계와 협업
 
 오전 9시 스크럼에서 작업 계획을 맞추고 오후 6시에 진행 상황과 막힌 점을 공유했습니다. GitHub Projects의 보드와 로드맵으로 이슈를 관리하고, 팀 Notion에 회의 결과를 기록했습니다. GitHub Issue와 연결한 PR에서 팀원과 CodeRabbit의 리뷰를 거쳐 변경 사항을 반영했습니다.
 
@@ -320,7 +327,7 @@ DB 롤백만으로 이미 쓴 파일을 지울 수 없습니다.
 <details>
 <summary>도메인 의존 관계</summary>
 
-![도메인 의존 관계](https://github.com/user-attachments/assets/32348505-7dd3-4ad0-bb89-1c0fc47993d5)
+![도메인 의존 관계](docs/wiki/module-dependency.png)
 
 </details>
 
@@ -334,11 +341,22 @@ DB 롤백만으로 이미 쓴 파일을 지울 수 없습니다.
 <details>
 <summary>자동 백업 처리 흐름</summary>
 
-![자동 백업 처리 흐름](https://github.com/user-attachments/assets/1377c044-ab9b-4622-980b-a3b3ef39a226)
+![자동 백업 처리 흐름](docs/wiki/backup-flow.png)
 
 </details>
 
 [아키텍처와 배치 처리 설명](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/wiki/Architecture)
+
+### 팀 지식 베이스와 AI 활용
+
+[팀 KB](docs/KNOWLEDGE_BASE.md)에서 [기능별 코드 지도](docs/kb/domains.md)와 [증상별 검증 절차](docs/kb/verification.md)를 찾을 수 있습니다. 예를 들어 직원 삭제를 수정할 때는 변경 이력 보존, 프로필 파일 정리, 과거 인원 집계와 다음 백업을 함께 확인합니다.
+
+| 작업 | 팀 스킬 | 결과 |
+| --- | --- | --- |
+| 구현 검토 | [요구사항 대조](.claude/skills/issue-requirement-check/SKILL.md) | 이슈와 OpenAPI 명세를 코드에 대조해 미충족 항목과 검증 근거를 정리합니다. |
+| 리뷰 준비 | [PR 설명 작성](.claude/skills/pr-description/SKILL.md) | 변경 범위, 실제 테스트 결과, 리뷰 요청 사항을 PR 초안으로 정리합니다. |
+
+[Claude 지침](CLAUDE.md)과 [Codex 지침](AGENTS.md)은 같은 스킬 원본을 참조합니다. [OpenAPI 조회 도구](.claude/skills/issue-requirement-check/scripts/openapi_op.py)는 Python 3으로 로컬 명세를 읽습니다.
 
 ---
 
@@ -346,6 +364,10 @@ DB 롤백만으로 이미 쓴 파일을 지울 수 없습니다.
 
 ```text
 HRBank
+├── .claude/skills              # 요구사항 대조 및 PR 설명 작성
+├── docs                       # KB, API 명세, 설계 결정, Wiki용 자료
+├── AGENTS.md
+├── CLAUDE.md
 ├── src
 │   ├── main
 │   │   ├── java/com/codeit/hrbank
@@ -382,7 +404,15 @@ HRBank
 
 [Railway에서 HR Bank 열기](https://sb16-hrbank-team2-2-production-f389a2fd.up.railway.app/#/employees) · 2026.12.16 만료 예정
 
-직원 목록에서 부서와 재직 상태를 조합해 검색해 보세요. 변경 이력에서는 수정 전후 값을, 대시보드에서는 기간별 인원 추이를 확인할 수 있습니다.
+### 화면별 체험 가이드
+
+| 대시보드 | 직원 관리 |
+| --- | --- |
+| 기간 단위를 바꿔 직원 수와 증감률을 비교하고 부서·직함별 분포를 확인합니다. | 부서와 재직 상태를 함께 선택한 뒤 검색 결과에서 직원 상세 정보를 엽니다. |
+
+| 부서 관리 | 변경 이력 | 데이터 백업 |
+| --- | --- | --- |
+| 부서명이나 설명으로 검색하고 소속 직원 수를 확인합니다. | 사번으로 이력을 찾고 상세 화면에서 변경 전후 값을 비교합니다. | 완료 상태로 필터링하고 시작 시각 순으로 정렬해 최근 백업을 찾습니다. |
 
 주요 기능의 사용 흐름을 한 편의 시연 영상으로 소개할 예정입니다.
 
