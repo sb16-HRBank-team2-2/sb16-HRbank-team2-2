@@ -39,7 +39,7 @@ description: 현재 브랜치의 작업을 GitHub 이슈와 팀 컨벤션에 맞
 
 **이슈**: `gh issue view <N> -R <owner/repo> --json title,body,comments`로 작업 개요, 체크리스트, 완료 조건, 참고 사항을 읽는다. 출력이 비면 한 번 더 실행한다. `gh`를 쓸 수 없으면 이슈 본문을 붙여 달라고 한다.
 
-**이미 한 확인은 다시 하지 않는다.** 이 대화에서 이미 이슈 요구사항 대조(issue-requirement-check), Swagger 명세 대조, 테스트 실행, 생성 SQL 확인을 했고 그 뒤로 코드가 바뀌지 않았다면, 그 결과를 그대로 쓴다. 바뀌었는지는 `git log`/`git status`와 그때의 커밋을 비교해 판단한다. 대조를 아직 하지 않았다면 체크리스트 항목마다 diff 안에서 구현 위치를 찾는 정도로 확인한다. 깊은 점검이 필요해 보이면 issue-requirement-check를 먼저 하자고 제안한다.
+**검증 결과 재사용 기준** 검증 시점의 HEAD와 인덱스(`git diff --cached --binary`), 작업 트리(`git diff --binary`)의 내용을 해시로 기록한다. 관련 미추적 파일은 경로와 내용 해시를 별도로 기록한다. 재사용 직전에 같은 방식으로 비교하고 이슈·명세·실행 환경도 동일한 경우에만 이전 결과를 사용한다. 커밋과 git status가 같아도 파일 내용은 달라질 수 있다. 비교 기록이 없거나 차이가 있으면 현재 상태에서 해당 검증을 다시 수행한다. 대조를 아직 하지 않았다면 체크리스트 항목마다 diff 안에서 구현 위치를 찾는 정도로 확인한다. 깊은 점검이 필요해 보이면 issue-requirement-check를 먼저 하자고 제안한다.
 
 **테스트**: diff에서 바뀌었거나 새로 생긴 테스트 클래스, 그리고 바뀐 main 클래스를 직접 테스트하는 클래스를 실행해 클래스별 통과 수를 얻는다. Gradle 예: `./gradlew test --tests '<FQCN>' ...` 후 `build/test-results/test/TEST-<FQCN>.xml`의 `tests`/`failures`/`errors`. 실행할 수 없으면 본문에 "실행하지 못함"이라고 쓴다. 실행 환경(H2, standalone MockMvc, Mockito 등)도 한 줄 적는다. 운영 DB와 다른 DB에서 돌렸다면 그 차이가 리뷰 포인트가 될 수 있다.
 

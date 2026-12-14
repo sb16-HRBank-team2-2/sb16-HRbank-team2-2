@@ -57,6 +57,9 @@ def print_schema(doc, schema, indent="  ", seen=None):
         for sub in schema.get(key, []):
             print(f"{indent}{key}:")
             print_schema(doc, sub, indent + "  ", seen)
+    # 최상위 값과 배열 원소에는 타입을 표시할 상위 필드가 없다.
+    if schema.get("type") in ("integer", "number", "boolean", "string", "null"):
+        print(f"{indent}{type_of(doc, schema)}")
     required = set(schema.get("required", []))
     for name, prop in schema.get("properties", {}).items():
         parts = [type_of(doc, prop)]
@@ -72,7 +75,7 @@ def print_schema(doc, schema, indent="  ", seen=None):
             parts.append("example=" + json.dumps(prop["example"], ensure_ascii=False))
         print(f"{indent}- {name}: " + " | ".join(parts))
         nested = prop.get("items", prop) if prop.get("type") == "array" else prop
-        if "$ref" in nested:
+        if any(k in nested for k in ("$ref", "properties", "items", "allOf", "oneOf", "anyOf")):
             print_schema(doc, nested, indent + "    ", seen)
 
 
@@ -113,8 +116,13 @@ def main():
     print("summary:", op.get("summary", ""), "/", op.get("description", ""))
 
     print("\n[parameters]")
-    for p in op.get("parameters", []):
-        p = resolve(doc, p["$ref"]) if "$ref" in p else p
+    # 경로 공통 선언을 먼저 읽고 이름과 위치가 모두 같은 항목만 덮어쓴다.
+    parameters = {}
+    for source in (doc["paths"][path], op):
+        for param in source.get("parameters", []):
+            p = resolve(doc, param["$ref"]) if "$ref" in param else param
+            parameters[p["name"], p["in"]] = p
+    for p in parameters.values():
         schema = p.get("schema", {})
         extra = []
         if "default" in schema:
@@ -128,6 +136,8 @@ def main():
               f"{' required' if p.get('required') else ''} {' '.join(extra)} {p.get('description', '')}")
 
     body = op.get("requestBody")
+    if body and "$ref" in body:
+        body = resolve(doc, body["$ref"])
     if body:
         print("\n[requestBody]", "required" if body.get("required") else "optional")
         for ctype, media in body.get("content", {}).items():
