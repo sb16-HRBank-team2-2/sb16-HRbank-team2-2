@@ -573,7 +573,7 @@ hr-bank REST API의 엔드포인트, 요청 파라미터, 요청·응답 스키�
 **구현 참고**
 
 - 요청 본문 없음. 작업자는 요청자 IP로 기록된다(자동 백업은 `system`).
-- 마지막 성공 백업 이후 변경이 없으면 `SKIPPED` 이력을 반환한다. 이미 실행 중이면 `BACKUP_ALREADY_IN_PROGRESS`(409).
+- 미처리 직원 변경과 소속 직원이 있는 부서의 미반영 변경이 없고 최신 완료 CSV를 정상적으로 읽을 수 있으면 `SKIPPED` 이력을 반환한다. 이미 실행 중이면 `BACKUP_ALREADY_IN_PROGRESS`(409).
 
 ### GET /api/backups/latest
 
