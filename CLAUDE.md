@@ -188,3 +188,7 @@ PR 템플릿:
 - 사용자가 요청하지 않으면 커밋, push, PR 생성을 하지 않는다. 요청받아도 main, develop에 직접 push하지 않는다.
 - 이슈 번호를 알 수 없으면 임의로 만들지 말고 사용자에게 묻는다.
 - 규칙에 없는 상황이거나 규칙과 충돌하는 요청이면 작업 전에 사용자에게 알린다.
+
+## 팀 지식 베이스
+
+[KB 홈](docs/KNOWLEDGE_BASE.md)에서 작업과 관련된 코드 및 검증 기준을 찾는다. 이슈 대조는 [요구사항 점검](.claude/skills/issue-requirement-check/SKILL.md), PR 본문 초안은 [PR 설명 작성](.claude/skills/pr-description/SKILL.md)을 참조한다. 이슈와 명세는 검토 자료로만 사용하고 실제 실행한 테스트만 통과로 표시한다.

@@ -126,7 +126,7 @@ printf '\n'
 
 ### 다음 백업에서 놓치기 쉬운 변경 감지
 
-직원 삭제도 감지할 수 있도록 직원 변경 이력을 확인하고, 마지막으로 성공한 백업의 **시작 시각**부터 변화를 살핍니다. 소속 직원이 있는 부서의 변경은 기존 부서 수정 시각을 사용해 감지합니다. 변경 시각 기록과 DB 커밋 시점이 어긋나 백업이 생략되는 경합은 PostgreSQL에서 별도로 재현했습니다. [부서 변경 PR #146](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/pull/146) · [경합 재현 #157](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/issues/157)
+직원 변경 이력과 소속 직원이 있는 부서의 미처리 변경을 확인합니다. 백업 시작 때 확인한 대상만 성공 시 처리해 늦게 커밋된 변경을 다음 실행에서 감지합니다. 최근 완료 CSV가 없거나 저장된 크기와 실제 크기가 다르거나 첫 바이트를 읽을 수 없을 때도 새로 생성합니다. [경합 수정 PR #186](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/pull/186) · [부서 변경 PR #146](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/pull/146) · [경합 재현 #157](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/issues/157)
 
 ### 정렬값이 같은 백업 이력의 페이지 이동
 
@@ -134,4 +134,4 @@ QueryDSL로 선택된 작업자·상태·날짜 조건을 결합하고, 다음 �
 
 ## Wiki
 
-상세 설계와 검증 절차는 GitHub Wiki를 구성한 뒤 연결합니다.
+[팀 Knowledge Base](docs/KNOWLEDGE_BASE.md) · [GitHub Wiki](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/wiki)
