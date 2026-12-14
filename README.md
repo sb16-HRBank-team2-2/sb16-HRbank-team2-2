@@ -126,7 +126,7 @@ printf '\n'
 
 ### 다음 백업에서 놓치기 쉬운 변경 감지
 
-직원 변경 이력과 소속 직원이 있는 부서의 미처리 변경을 확인합니다. 백업 시작 때 확인한 대상만 성공 시 처리해 늦게 커밋된 변경을 다음 실행에서 감지합니다. 최근 완료 CSV가 없거나 읽을 수 없을 때도 새로 생성합니다. [경합 수정 PR #186](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/pull/186) · [부서 변경 PR #146](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/pull/146) · [경합 재현 #157](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/issues/157)
+직원 변경 이력과 소속 직원이 있는 부서의 미처리 변경을 확인합니다. 백업 시작 때 확인한 대상만 성공 시 처리해 늦게 커밋된 변경을 다음 실행에서 감지합니다. 최근 완료 CSV가 없거나 저장된 크기와 실제 크기가 다르거나 첫 바이트를 읽을 수 없을 때도 새로 생성합니다. [경합 수정 PR #186](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/pull/186) · [부서 변경 PR #146](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/pull/146) · [경합 재현 #157](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/issues/157)
 
 ### 정렬값이 같은 백업 이력의 페이지 이동
 
