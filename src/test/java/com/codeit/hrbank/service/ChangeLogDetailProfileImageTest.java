@@ -43,14 +43,17 @@ class ChangeLogDetailProfileImageTest {
     @Test
     @DisplayName("프로필 이미지가 있는 직원의 이력 상세에는 현재 프로필 이미지 id가 들어간다")
     void detailWithProfileImage() {
+        // given
         StoredFile profile = storedFileRepository.save(new StoredFile(
                 "profile.png", "image/png", 10L, UUID.randomUUID().toString(),
                 StoredFile.Purpose.PROFILE_IMAGE));
         saveEmployee("EMP-250001", "kim@hrbank.com", profile);
         Long changeLogId = saveChangeLog("EMP-250001");
 
+        // when
         ChangeLogDetailDto detail = changeLogService.findDetail(changeLogId);
 
+        // then
         assertThat(detail.profileImageId()).isEqualTo(profile.getId());
         assertThat(detail.diffs()).hasSize(1);
     }
@@ -58,21 +61,27 @@ class ChangeLogDetailProfileImageTest {
     @Test
     @DisplayName("프로필 이미지가 없는 직원의 이력 상세는 profileImageId가 null이다")
     void detailWithoutProfileImage() {
+        // given
         saveEmployee("EMP-250002", "lee@hrbank.com", null);
         Long changeLogId = saveChangeLog("EMP-250002");
 
+        // when
         ChangeLogDetailDto detail = changeLogService.findDetail(changeLogId);
 
+        // then
         assertThat(detail.profileImageId()).isNull();
     }
 
     @Test
     @DisplayName("삭제된 직원의 이력 상세는 profileImageId가 null이고 정상 응답한다")
     void detailOfDeletedEmployee() {
+        // given
         Long changeLogId = saveChangeLog("EMP-259999");
 
+        // when
         ChangeLogDetailDto detail = changeLogService.findDetail(changeLogId);
 
+        // then
         assertThat(detail.profileImageId()).isNull();
         assertThat(detail.employeeNumber()).isEqualTo("EMP-259999");
     }

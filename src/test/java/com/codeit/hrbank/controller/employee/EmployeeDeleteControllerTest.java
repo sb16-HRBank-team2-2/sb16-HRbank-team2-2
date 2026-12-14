@@ -27,6 +27,7 @@ class EmployeeDeleteControllerTest {
     @Test
     @DisplayName("직원 삭제에 성공하면 204를 반환하고 요청자 IP를 서비스에 전달한다")
     void deleteReturnsNoContent() throws Exception {
+        // when & then
         mockMvc.perform(delete("/api/employees/1"))
                 .andExpect(status().isNoContent());
 
