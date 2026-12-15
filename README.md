@@ -136,18 +136,40 @@ printf '\n'
 
 ## 💻 팀원별 구현 기능 상세
 
-### [김지태 (@kimjita)](https://github.com/kimjita) — 부서 관리
+### [김지태 (@kimjita)](https://github.com/kimjita) — 부서 관리, 공통 예외 처리, 자동 백업 스케줄러
+
+- **부서 엔티티와 기반 구성**
+    - `Department` 엔티티 설계, JPA Auditing으로 생성·수정 시각 자동 기록
+    - 테스트용 H2 환경 도입
 
 - **부서 등록 및 수정 API**
-  - 부서명, 설명, 설립일 관리 및 부서명 중복 검증
-  - 수정할 때 자기 자신을 중복 검사에서 제외하고 MapStruct로 Entity와 DTO 변환
+    - 부서명, 설명, 설립일 관리 및 부서명 중복 검증
+    - 수정할 때 자기 자신을 중복 검사에서 제외하고 MapStruct로 Entity와 DTO 변환
+
+- **부서 상세 조회 API**
+    - 부서 단건 조회 시 소속 직원 수 포함
 
 - **부서 목록 조회 API**
-  - QueryDSL로 부서명과 설명을 검색하고 부서명·설립일 기준 커서 페이지네이션 구현
-  - 서브쿼리로 부서별 소속 직원 수 조회
+    - QueryDSL로 부서명과 설명을 검색하고 부서명·설립일 기준 커서 페이지네이션 구현
+    - `(정렬 값, id)` 복합 커서로 페이지 경계의 누락·중복 방지
+    - 정렬 조합마다 복제되던 쿼리를 QueryDSL 동적 조건으로 리팩토링
+    - 서브쿼리로 부서별 소속 직원 수 조회
 
 - **부서 삭제 API**
-  - 소속 직원이 있는 부서는 삭제를 제한해 참조 무결성 유지
+    - 소속 직원이 있는 부서는 삭제를 제한해 참조 무결성 유지
+
+- **공통 예외 처리와 공통 응답**
+    - `ErrorCode`, `BusinessException`, `@RestControllerAdvice` 전역 핸들러로 Swagger 명세와 같은 에러 응답 구성
+    - 커서 페이지 공용 응답 `CursorPageResponse<T>` 구현
+
+- **자동 백업 스케줄러**
+    - `@Scheduled`로 매시 정각에 기존 백업 서비스를 호출하는 자동 백업 구현
+    - 실행 주기를 설정값과 환경변수로 바꿀 수 있게 구성
+
+- **테스트와 컨벤션**
+    - 부서 서비스 테스트를 기능마다 작성
+    - 코딩 컨벤션 문서와 `.editorconfig` 작성, 테스트 코드 given/when/then·BDDMockito 형식으로 일괄 정리
+
 
 📖 [Department API Guide](https://github.com/sb16-HRBank-team2-2/sb16-HRbank-team2-2/wiki/Department-API-Guide)
 
