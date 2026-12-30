@@ -135,6 +135,11 @@ public class BasicEmployeeService implements EmployeeService {
     public CursorPageResponse<EmployeeDto> search(EmployeeSearchRequest searchRequest,
                                                   EmployeePageRequest pageRequest
     ) {
+        if (searchRequest.hireDateFrom() != null && searchRequest.hireDateTo() != null
+                && searchRequest.hireDateFrom().isAfter(searchRequest.hireDateTo())) {
+            throw new BusinessException(ErrorCode.INVALID_DATE_RANGE);
+        }
+
         int size = pageRequest.size();
         List<Employee> rows = employeeRepository.searchPage(searchRequest, pageRequest);
 

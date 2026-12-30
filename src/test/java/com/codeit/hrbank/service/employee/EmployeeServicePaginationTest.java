@@ -1,6 +1,9 @@
 package com.codeit.hrbank.service.employee;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 
@@ -9,6 +12,8 @@ import com.codeit.hrbank.dto.request.EmployeeSearchRequest;
 import com.codeit.hrbank.dto.response.CursorPageResponse;
 import com.codeit.hrbank.dto.response.EmployeeDto;
 import com.codeit.hrbank.entity.Employee;
+import com.codeit.hrbank.exception.BusinessException;
+import com.codeit.hrbank.exception.ErrorCode;
 import com.codeit.hrbank.entity.type.EmployeeStatus;
 import com.codeit.hrbank.mapper.EmployeeMapper;
 import com.codeit.hrbank.repository.DepartmentRepository;
@@ -21,6 +26,8 @@ import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class EmployeeServicePaginationTest {
 
@@ -35,6 +42,48 @@ class EmployeeServicePaginationTest {
             employeeMapper,
             mock(ChangeLogService.class)
     );
+
+    @Test
+    @DisplayName("입사일 시작일이 종료일보다 늦으면 DB 조회 없이 날짜 범위 오류를 반환한다")
+    void rejectsReversedHireDateRangeBeforeQuery() {
+        EmployeeSearchRequest searchRequest = new EmployeeSearchRequest(
+                null, null, null, null,
+                LocalDate.of(2026, 12, 31), LocalDate.of(2026, 1, 1), null
+        );
+        EmployeePageRequest pageRequest = new EmployeePageRequest("name", "asc", 10, null, null);
+
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> employeeService.search(searchRequest, pageRequest));
+
+        assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.INVALID_DATE_RANGE);
+        verifyNoInteractions(employeeRepository, employeeMapper);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "2026-01-01, 2026-12-31",
+            "2026-12-01, 2026-12-01",
+            "2026-12-01,",
+            ", 2026-12-01",
+            ","
+    })
+    @DisplayName("정상 범위, 같은 날짜, 한쪽 날짜와 날짜 미지정 검색을 허용한다")
+    void acceptsValidHireDateRanges(String from, String to) {
+        EmployeeSearchRequest searchRequest = new EmployeeSearchRequest(
+                null, null, null, null,
+                from == null ? null : LocalDate.parse(from),
+                to == null ? null : LocalDate.parse(to), null
+        );
+        EmployeePageRequest pageRequest = new EmployeePageRequest("name", "asc", 10, null, null);
+        given(employeeRepository.searchPage(searchRequest, pageRequest)).willReturn(List.of());
+        given(employeeRepository.countBySearchConditions(searchRequest)).willReturn(0L);
+
+        CursorPageResponse<EmployeeDto> response = employeeService.search(searchRequest, pageRequest);
+
+        assertThat(response.content()).isEmpty();
+        verify(employeeRepository).searchPage(searchRequest, pageRequest);
+        verify(employeeRepository).countBySearchConditions(searchRequest);
+    }
 
     @Test
     @DisplayName("추가로 조회한 직원을 제외하고 응답의 마지막 직원으로 커서를 만든다")

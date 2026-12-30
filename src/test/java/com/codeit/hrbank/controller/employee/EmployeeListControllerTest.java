@@ -19,6 +19,8 @@ import com.codeit.hrbank.exception.BusinessException;
 import com.codeit.hrbank.exception.ErrorCode;
 import com.codeit.hrbank.exception.GlobalExceptionHandler;
 import com.codeit.hrbank.service.EmployeeService;
+import com.codeit.hrbank.service.basic.BasicEmployeeService;
+import com.codeit.hrbank.repository.EmployeeRepository;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
@@ -125,5 +127,27 @@ class EmployeeListControllerTest {
                 .andExpect(jsonPath("$.details").value(containsString("size")));
 
         verifyNoInteractions(employeeService);
+    }
+
+    @Test
+    @DisplayName("역전된 입사일 범위 요청은 실제 서비스 검증을 거쳐 공통 400 응답을 반환한다")
+    void rejectsReversedHireDateRange() throws Exception {
+        EmployeeRepository repository = mock(EmployeeRepository.class);
+        BasicEmployeeService service = new BasicEmployeeService(
+                repository, null, null, null, null, null
+        );
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(new EmployeeController(service))
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .defaultResponseCharacterEncoding(StandardCharsets.UTF_8)
+                .build();
+
+        mvc.perform(get(URL)
+                        .param("hireDateFrom", "2026-12-31")
+                        .param("hireDateTo", "2026-01-01"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value(ErrorCode.INVALID_DATE_RANGE.getMessage()));
+
+        verifyNoInteractions(repository);
     }
 }
