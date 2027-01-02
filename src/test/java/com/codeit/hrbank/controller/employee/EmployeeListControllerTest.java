@@ -134,7 +134,7 @@ class EmployeeListControllerTest {
     void rejectsReversedHireDateRange() throws Exception {
         EmployeeRepository repository = mock(EmployeeRepository.class);
         BasicEmployeeService service = new BasicEmployeeService(
-                repository, null, null, null, null, null
+                repository, null, null, null, null, null, new com.codeit.hrbank.util.ProfileImageValidator()
         );
         MockMvc mvc = MockMvcBuilders.standaloneSetup(new EmployeeController(service))
                 .setControllerAdvice(new GlobalExceptionHandler())

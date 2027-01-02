@@ -52,7 +52,7 @@ class EmployeeServiceTest {
             new BasicStoredFileService(fileStorage, storedFileRepository),
             storedFileRepository,
             mock(EmployeeMapper.class),
-            changeLogService
+            changeLogService, new com.codeit.hrbank.util.ProfileImageValidator()
     );
 
     @Test
@@ -151,7 +151,7 @@ class EmployeeServiceTest {
         );
         Department department = new Department("개발팀", "백엔드 개발", hireDate);
         MockMultipartFile profile = new MockMultipartFile(
-                "profile", "profile.png", "image/png", new byte[] {1}
+                "profile", "profile.png", "image/png", com.codeit.hrbank.support.TestProfileImages.png("rollback")
         );
 
         given(departmentRepository.findById(request.departmentId()))

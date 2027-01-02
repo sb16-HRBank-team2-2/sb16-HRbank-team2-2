@@ -26,6 +26,8 @@ import com.codeit.hrbank.service.ChangeLogService;
 import com.codeit.hrbank.service.StoredFileService;
 import com.codeit.hrbank.service.basic.BasicEmployeeService;
 import com.codeit.hrbank.util.EmployeeDiffCalculator.Snapshot;
+import com.codeit.hrbank.util.ProfileImageValidator;
+
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
@@ -54,7 +56,8 @@ class EmployeeDeleteServiceTest {
                 storedFileService,
                 mock(StoredFileRepository.class),
                 mock(EmployeeMapper.class),
-                changeLogService
+                changeLogService,
+                new ProfileImageValidator()
         );
     }
 

@@ -14,7 +14,6 @@ import com.codeit.hrbank.repository.ChangeLogRepository;
 import com.codeit.hrbank.repository.EmployeeRepository;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -160,6 +159,56 @@ class EmployeeProfileReplaceIntegrationTest {
         });
     }
 
+    @Test
+    @DisplayName("위장 이미지를 등록하면 직원·이력·파일이 남지 않는다")
+    void rejectsInvalidProfileWithoutSavingAnything() throws IOException {
+        long departmentId = departmentService.create(
+                new DepartmentCreateRequest("검증팀-create", null, DATE)).id();
+        long employeeCount = employeeRepository.count();
+        long logCount = changeLogRepository.count();
+        long fileCount = storedFileCount();
+
+        assertThatThrownBy(() -> employeeService.create(
+                new EmployeeCreateRequest("직원", "invalid-profile@example.com", departmentId,
+                        "개발자", DATE, null),
+                image("fake.png", new byte[] {1, 2, 3}), IP))
+                .isInstanceOfSatisfying(BusinessException.class, error ->
+                        assertThat(error.getErrorCode()).isEqualTo(
+                                com.codeit.hrbank.exception.ErrorCode.INVALID_FILE_TYPE));
+
+        assertThat(employeeRepository.count()).isEqualTo(employeeCount);
+        assertThat(changeLogRepository.count()).isEqualTo(logCount);
+        assertThat(storedFileCount()).isEqualTo(fileCount);
+    }
+
+    @Test
+    @DisplayName("잘못된 이미지로 교체하면 기존 프로필과 직원 정보·이력이 유지된다")
+    void keepsOldProfileAndEmployeeOnValidationFailure() throws IOException {
+        byte[] oldBytes = bytes("invalid-replace");
+        EmployeeDto created = createEmployee("invalid-replace", oldBytes);
+        long logCount = changeLogRepository.count();
+        long fileCount = storedFileCount();
+
+        assertThatThrownBy(() -> employeeService.update(created.id(), positionOnly("변경 직함"),
+                image("fake.png", new byte[] {1, 2, 3}), IP))
+                .isInstanceOfSatisfying(BusinessException.class, error ->
+                        assertThat(error.getErrorCode()).isEqualTo(
+                                com.codeit.hrbank.exception.ErrorCode.INVALID_FILE_TYPE));
+
+        EmployeeDto current = employeeService.get(created.id());
+        assertThat(current.profileImageId()).isEqualTo(created.profileImageId());
+        assertThat(current.position()).isEqualTo(created.position());
+        assertThat(changeLogRepository.count()).isEqualTo(logCount);
+        assertThat(storedFileCount()).isEqualTo(fileCount);
+        assertThat(storageContains(oldBytes)).isTrue();
+    }
+
+    private static long storedFileCount() throws IOException {
+        try (Stream<Path> files = Files.walk(storage)) {
+            return files.filter(Files::isRegularFile).count();
+        }
+    }
+
     private EmployeeDto createEmployee(String key, byte[] profileBytes) {
         long departmentId = departmentService.create(
                 new DepartmentCreateRequest("프로필팀-" + key, null, DATE)).id();
@@ -178,7 +227,7 @@ class EmployeeProfileReplaceIntegrationTest {
     }
 
     private static byte[] bytes(String value) {
-        return value.getBytes(StandardCharsets.UTF_8);
+        return com.codeit.hrbank.support.TestProfileImages.png(value);
     }
 
     // 저장소 디렉터리에 같은 내용의 파일이 실제로 남아 있는지 확인한다.

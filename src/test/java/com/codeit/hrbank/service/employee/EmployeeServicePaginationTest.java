@@ -40,7 +40,7 @@ class EmployeeServicePaginationTest {
             mock(BasicStoredFileService.class),
             mock(StoredFileRepository.class),
             employeeMapper,
-            mock(ChangeLogService.class)
+            mock(ChangeLogService.class), new com.codeit.hrbank.util.ProfileImageValidator()
     );
 
     @Test
