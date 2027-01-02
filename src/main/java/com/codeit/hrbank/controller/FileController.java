@@ -42,7 +42,9 @@ public class FileController {
 
         return ResponseEntity.ok()
                 .contentType(contentType).contentLength(file.size())
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename*=UTF-8''" + fileName)
+                .header("X-Content-Type-Options", "nosniff")
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename*=UTF-8''" + fileName)
                 .body(new InputStreamResource(file.inputStream()));
     }
 }

@@ -45,7 +45,7 @@ class EmployeeUpdateServiceTest {
             mock(StoredFileService.class),
             mock(StoredFileRepository.class),
             mock(EmployeeMapper.class),
-            changeLogService
+            changeLogService, new com.codeit.hrbank.util.ProfileImageValidator()
     );
 
     private Department department(String name) {

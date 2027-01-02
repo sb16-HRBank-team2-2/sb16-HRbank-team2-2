@@ -20,6 +20,7 @@ import com.codeit.hrbank.service.ChangeLogService;
 import com.codeit.hrbank.service.EmployeeService;
 import com.codeit.hrbank.service.StoredFileService;
 import com.codeit.hrbank.util.EmployeeDiffCalculator.Snapshot;
+import com.codeit.hrbank.util.ProfileImageValidator;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -45,6 +46,7 @@ public class BasicEmployeeService implements EmployeeService {
     private final StoredFileRepository storedFileRepository;
     private final EmployeeMapper employeeMapper;
     private final ChangeLogService changeLogService;
+    private final ProfileImageValidator profileImageValidator;
 
     @Override
     @Transactional
@@ -240,15 +242,18 @@ public class BasicEmployeeService implements EmployeeService {
             return null;
         }
 
-        try (InputStream inputStream = profile.getInputStream()) {
-            Long fileId = storedFileService.save(
-                    profile.getOriginalFilename(),
-                    profile.getContentType(),
-                    profile.getSize(),
-                    StoredFile.Purpose.PROFILE_IMAGE,
-                    inputStream
-            );
-            return storedFileRepository.getReferenceById(fileId);
+        try {
+            String verifiedContentType = profileImageValidator.validate(profile);
+            try (InputStream inputStream = profile.getInputStream()) {
+                Long fileId = storedFileService.save(
+                        profile.getOriginalFilename(),
+                        verifiedContentType,
+                        profile.getSize(),
+                        StoredFile.Purpose.PROFILE_IMAGE,
+                        inputStream
+                );
+                return storedFileRepository.getReferenceById(fileId);
+            }
         } catch (IOException e) {
             throw new BusinessException(ErrorCode.FILE_UPLOAD_FAILED);
         }
